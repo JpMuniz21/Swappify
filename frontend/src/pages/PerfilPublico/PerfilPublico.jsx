@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
+import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
 import { buscarPerfilPublico } from '../../services/perfilService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
@@ -20,16 +21,13 @@ function formatarMembroDesde(data) {
   return new Date(ano, mes - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
-// TODO: quando o PR do portfólio (feat/portfolio-paginacao) estiver na dev, trocar por
-// <IconeServico tipo={servico.tipo ?? servico.codigo} /> do ServiceSelectModal.
-function IconeServicoGenerico() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="14" rx="2" />
-      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-    </svg>
-  );
-}
+// ícone para serviço personalizado ou que não está no catálogo
+const ICONE_SERVICO_GENERICO = (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2" y="7" width="20" height="14" rx="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </svg>
+);
 
 // Lista de serviços (oferecidos ou procurados), só leitura.
 function ListaServicos({ titulo, servicos, vazio, comDivisor = false }) {
@@ -45,7 +43,8 @@ function ListaServicos({ titulo, servicos, vazio, comDivisor = false }) {
           {servicos.map((servico) => (
             <div key={servico.id} className="servico-card perfil-publico-servico" title={servico.descricao || servico.titulo}>
               <div className="servico-card-icone-wrapper">
-                <IconeServicoGenerico />
+                {/* mesmos ícones do catálogo: oferecidos guardam o código em "tipo", procurados em "codigo" */}
+                <IconeServico tipo={servico.tipo ?? servico.codigo} padrao={ICONE_SERVICO_GENERICO} />
               </div>
               <p className="servico-card-texto">{servico.titulo}</p>
               {servico.categoria && <span className="perfil-publico-categoria">{servico.categoria}</span>}
@@ -137,6 +136,9 @@ export default function PerfilPublico() {
                   {perfil.membro_desde && (
                     <p className="perfil-publico-membro">Membro desde {formatarMembroDesde(perfil.membro_desde)}</p>
                   )}
+                  <p className="perfil-publico-membro">
+                    {perfil.trocas_realizadas === 1 ? '1 troca realizada' : `${perfil.trocas_realizadas ?? 0} trocas realizadas`}
+                  </p>
                 </div>
 
                 <div className="perfil-detalhes-col">

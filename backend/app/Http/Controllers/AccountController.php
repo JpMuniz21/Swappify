@@ -65,9 +65,13 @@ class AccountController extends Controller
     public function show(Request $request): JsonResponse
     {
         $user = $request->user('web')->load(['localizacao', 'servicos.categoria', 'servicosProcurados', 'portfolio']);
-        $user->setAttribute('trocas_realizadas', $user->trocasRealizadas()); // calculado, não é coluna
 
-        return response()->json(['data' => $user]); // Retorna a própria conta, o que oferece e o que procura.
+        // trocas_realizadas é calculado: vai só na resposta. Colocar no model (setAttribute)
+        // fazia um save() posterior tentar gravar uma coluna que não existe.
+        return response()->json(['data' => [
+            ...$user->toArray(),
+            'trocas_realizadas' => $user->trocasRealizadas(),
+        ]]); // Retorna a própria conta, o que oferece e o que procura.
     }
 
     // UPDATE: permite mudanças parciais; campos ausentes são preservados.

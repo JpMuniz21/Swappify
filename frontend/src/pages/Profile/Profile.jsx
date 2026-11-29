@@ -88,10 +88,11 @@ const PORTFOLIO_POR_PAGINA = 4; // uma fileira por página
 const CARD_ADICIONAR = { id: 'adicionar' }; // o "+" ocupa uma vaga na fileira
 const FORM_PORTFOLIO_INICIAL = { arquivo: null, preview: '', titulo: '' };
 
-// Mesmas regras do backend; devolve a mensagem de erro ou '' se a imagem serve.
+// Devolve a mensagem de erro ou '' se a imagem serve. O tamanho é do ORIGINAL:
+// a imagem é reduzida antes do envio e chega bem abaixo do limite do backend (4 MB).
 function erroImagemPortfolio(arquivo) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) return 'Use uma imagem JPG, PNG ou WEBP.';
-  if (arquivo.size > 4 * 1024 * 1024) return 'A imagem pode ter no máximo 4 MB.';
+  if (arquivo.size > TAMANHO_MAXIMO_ORIGINAL) return `A imagem pode ter no máximo ${TEXTO_TAMANHO_MAXIMO}.`;
   return '';
 }
 
@@ -1796,7 +1797,7 @@ export default function Profile() {
                   className="portfolio-edicao-input"
                 />
               </label>
-              <p className="portfolio-edicao-dica">JPG, PNG ou WEBP, até 4 MB.</p>
+              <p className="portfolio-edicao-dica">JPG, PNG ou WEBP, até {TEXTO_TAMANHO_MAXIMO}.</p>
             </div>
 
             <div className="modal-form-grupo">
@@ -1838,7 +1839,7 @@ export default function Profile() {
         <form onSubmit={handleSalvarFotoPortfolio} className="modal-body">
           <div className="modal-form-grupo">
             <label htmlFor="portfolio-imagem" className="modal-label">
-              Foto do trabalho (JPG, PNG ou WEBP, até 4 MB)
+              Foto do trabalho (JPG, PNG ou WEBP, até {TEXTO_TAMANHO_MAXIMO})
             </label>
             {formPortfolio.preview && (
               <img
