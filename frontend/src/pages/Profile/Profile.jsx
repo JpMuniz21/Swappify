@@ -252,6 +252,8 @@ export default function Profile() {
             bio: bioApi,
             location: formatarLocal(dadosApi.localizacao),
             avatar_url: dadosApi.avatar_url || antigo.avatar_url,
+            // agendamentos concluídos (calculado no backend)
+            trocasRealizadas: dadosApi.trocas_realizadas ?? antigo.trocasRealizadas,
           }));
 
           setBio(bioApi);

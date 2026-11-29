@@ -53,6 +53,20 @@ class User extends Authenticatable
         return $this->hasMany(PortfolioItem::class, 'usuario_id')->orderBy('id'); // ordem em que foram adicionadas
     }
 
+    // "Trocas realizadas" do perfil: agendamentos concluídos em matches de que a pessoa participa
+    // (cada sessão concluída conta 1, dos dois lados do match).
+    public function trocasRealizadas(): int
+    {
+        return Agendamento::query()
+            ->where('status', 'concluida')
+            ->whereHas('troca', fn ($match) => $match->where(
+                fn ($participantes) => $participantes
+                    ->where('usuario_1_id', $this->id)
+                    ->orWhere('usuario_2_id', $this->id)
+            ))
+            ->count();
+    }
+
     public function servicos(): HasMany
     {
         return $this->hasMany(Servico::class, 'usuario_id');
