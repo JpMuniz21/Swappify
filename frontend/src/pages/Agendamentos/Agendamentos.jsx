@@ -141,45 +141,48 @@ export default function Agendamentos() {
   // confirmação pendente: null ou { item, status, titulo, mensagem, rotulo }
   const [pedido, setPedido] = useState(null);
 
-  // Link vindo do chat: /agendamentos?match=8&data=2026-11-24&hora=15:00
-  // abre o formulário de novo agendamento já preenchido (uma única vez).
+  // Links que chegam pela URL, aplicados uma vez cada (durante a renderização, como o React
+  // recomenda para "ajustar estado quando algo muda"; o efeito abaixo só limpa a URL):
+  // - do chat: /agendamentos?match=8&data=2026-11-24&hora=15:00 → abre o formulário preenchido
+  // - de uma notificação: /agendamentos?dia=2026-11-24 → abre o calendário nesse dia
   const [params, setParams] = useSearchParams();
-  const abriuDoLink = useRef(false);
+  const linkAtual = params.toString();
+  const [linkAplicado, setLinkAplicado] = useState(null); // último link já aplicado
+  const dataDoLink = params.get('data');
+  const diaDoLink = params.get('dia');
+  const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
 
+  if (!linkAtual && linkAplicado !== null) {
+    setLinkAplicado(null); // URL limpa: o mesmo link pode ser aplicado de novo depois
+  } else if (diaDoLink && linkAtual !== linkAplicado) {
+    setLinkAplicado(linkAtual);
+    if (DATA_VALIDA.test(diaDoLink)) {
+      const [ano, mesDoLink, diaDoMes] = diaDoLink.split('-').map(Number);
+      setMes(new Date(ano, mesDoLink - 1, 1));
+      setSelecionado(new Date(ano, mesDoLink - 1, diaDoMes));
+    }
+  } else if (dataDoLink && !carregando && linkAtual !== linkAplicado) {
+    // espera as trocas carregarem para saber se o match do link é válido
+    setLinkAplicado(linkAtual);
+    if (trocas.length > 0 && DATA_VALIDA.test(dataDoLink)) {
+      const hora = params.get('hora');
+      const match = Number(params.get('match'));
+      setErroForm('');
+      setFormulario({
+        agendamento: null,
+        inicial: {
+          data: dataDoLink,
+          hora: /^\d{2}:\d{2}$/.test(hora ?? '') ? hora : null,
+          match_id: trocas.some((troca) => troca.id === match) ? match : null,
+        },
+      });
+    }
+  }
+
+  // depois de aplicado, tira o link da URL (para um F5 não abrir o formulário de novo)
   useEffect(() => {
-    if (carregando || abriuDoLink.current) return;
-    const data = params.get('data');
-    if (!data) return;
-
-    abriuDoLink.current = true;
-    setParams({}, { replace: true });
-    if (trocas.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return;
-
-    const hora = params.get('hora');
-    const match = Number(params.get('match'));
-    setErroForm('');
-    setFormulario({
-      agendamento: null,
-      inicial: {
-        data,
-        hora: /^\d{2}:\d{2}$/.test(hora ?? '') ? hora : null,
-        match_id: trocas.some((troca) => troca.id === match) ? match : null,
-      },
-    });
-  }, [carregando, trocas, params, setParams]);
-
-  // Link vindo de uma notificação: /agendamentos?dia=2026-11-24 abre o calendário nesse dia.
-  useEffect(() => {
-    const dia = params.get('dia');
-    if (!dia) return;
-
-    setParams({}, { replace: true });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return;
-
-    const [ano, mesDoLink, diaDoMes] = dia.split('-').map(Number);
-    setMes(new Date(ano, mesDoLink - 1, 1));
-    setSelecionado(new Date(ano, mesDoLink - 1, diaDoMes));
-  }, [params, setParams]);
+    if (linkAplicado && linkAplicado === linkAtual) setParams({}, { replace: true });
+  }, [linkAplicado, linkAtual, setParams]);
 
   useEffect(() => {
     let cancelado = false;

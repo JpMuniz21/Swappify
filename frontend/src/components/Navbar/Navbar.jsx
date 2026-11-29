@@ -28,9 +28,16 @@ export default function Navbar({ usuario, onLogout, onEditProfile }) {
     }
   }, []);
 
+  // primeira carga: o estado já começa como "carregando", então só atualiza quando a resposta chega
+  // (carregarNotificacoes, que marca "carregando" de novo, fica para o modal e o "tentar novamente")
   useEffect(() => {
-    carregarNotificacoes();
-  }, [carregarNotificacoes]);
+    let ativo = true;
+    listarNotificacoes()
+      .then((lista) => { if (ativo) setNotificacoes(lista); })
+      .catch(() => { if (ativo) setNotifErro(true); })
+      .finally(() => { if (ativo) setNotifCarregando(false); });
+    return () => { ativo = false; };
+  }, []);
 
   function marcarLida(id) {
     setLidas((atual) => {

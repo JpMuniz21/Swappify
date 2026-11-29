@@ -85,8 +85,7 @@ export default function Chat() {
       }
     }
 
-    setMensagens([]);
-    buscar();
+    buscar(); // a lista anterior é limpa em abrirConversa, no clique
     const timer = setInterval(buscar, INTERVALO_ATUALIZACAO);
 
     return () => {
@@ -99,6 +98,14 @@ export default function Chat() {
   useEffect(() => {
     fimDasMensagens.current?.scrollIntoView({ behavior: "smooth" });
   }, [mensagens]);
+
+  // troca de conversa: limpa a lista na hora, para não mostrar as mensagens da anterior
+  // enquanto as novas chegam (o efeito acima busca as da conversa nova)
+  function abrirConversa(idMatch) {
+    if (idMatch === conversaAtivaId) return;
+    setMensagens([]);
+    setConversaAtivaId(idMatch);
+  }
 
   async function enviar() {
     const limpo = texto.trim();
@@ -146,7 +153,7 @@ export default function Chat() {
                     "contato" +
                     (c.id_match === conversaAtivaId ? " contato--ativo" : "")
                   }
-                  onClick={() => setConversaAtivaId(c.id_match)}
+                  onClick={() => abrirConversa(c.id_match)}
                 >
                   <Avatar nome={c.outro?.nome} url={c.outro?.avatar_url} tamanho={30} />
                   <span>{c.outro?.nome}</span>
