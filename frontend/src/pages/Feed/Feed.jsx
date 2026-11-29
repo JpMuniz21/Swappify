@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import { logout } from '../../services/authService';
 import { listarPostagens, criarPostagem } from '../../services/postagemService';
+import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import logo from '../../assets/logo-swappify.svg';
 import './Feed.css';
@@ -27,6 +28,7 @@ function tempoRelativo(data) {
 function paraPost(api) {
   return {
     id: api.id,
+    usuarioId: api.usuario?.id ?? api.usuario_id,
     nome: api.usuario?.name ?? 'Usuário',
     profissao: api.usuario?.profession ?? '',
     avatar: api.usuario?.avatar_url ?? null,
@@ -97,8 +99,8 @@ export default function Feed() {
       setAviso('Escolha uma imagem JPG, PNG ou WEBP.');
       return;
     }
-    if (escolhido.size > 2 * 1024 * 1024) {
-      setAviso('A imagem deve ter no máximo 2 MB.');
+    if (escolhido.size > TAMANHO_MAXIMO_ORIGINAL) {
+      setAviso(`A imagem deve ter no máximo ${TEXTO_TAMANHO_MAXIMO}.`);
       return;
     }
     removerArquivo();
@@ -249,11 +251,13 @@ export default function Feed() {
             {visiveis.map(post => (
               <article className="feed-post" key={post.id}>
                 <header className="feed-post-header">
-                  <div className="feed-author-avatar">
+                  <Link to={`/perfil/${post.usuarioId}`} className="feed-author-avatar" aria-label={`Ver perfil de ${post.nome}`}>
                     {post.avatar ? <img src={post.avatar} alt="" /> : <Icone tipo="pessoa" />}
-                  </div>
+                  </Link>
                   <div>
-                    <strong>{post.nome}</strong>
+                    <Link to={`/perfil/${post.usuarioId}`} className="feed-author-link">
+                      <strong>{post.nome}</strong>
+                    </Link>
                     <small>{post.profissao} {post.servico ? `• ${post.servico}` : ''}</small>
                   </div>
                   <span className="feed-post-time">{post.horario}</span>

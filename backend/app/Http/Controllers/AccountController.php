@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Storage; // Salva e apaga a foto de perfil no dis
 // CRUD do próprio usuário. Administração deverá ter rotas e autorização separadas.
 class AccountController extends Controller
 {
+    // Opções de atendimento da disponibilidade (as mesmas do select do perfil).
+    public const ATENDIMENTOS = ['Presencial', 'Online', 'Online e Presencial'];
+
     // FRONTEND: chamar antes de enviar cadastro/login e após mudanças de sessão.
     public function csrfToken(Request $request): JsonResponse
     {
@@ -61,7 +64,10 @@ class AccountController extends Controller
     // READ: o usuário vem da sessão, nunca de um ID escolhido pelo frontend.
     public function show(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user('web')->load(['localizacao', 'servicos.categoria', 'servicosProcurados', 'portfolio'])]); // Retorna a própria conta, o que oferece e o que procura.
+        $user = $request->user('web')->load(['localizacao', 'servicos.categoria', 'servicosProcurados', 'portfolio']);
+        $user->setAttribute('trocas_realizadas', $user->trocasRealizadas()); // calculado, não é coluna
+
+        return response()->json(['data' => $user]); // Retorna a própria conta, o que oferece e o que procura.
     }
 
     // UPDATE: permite mudanças parciais; campos ausentes são preservados.
@@ -82,9 +88,23 @@ class AccountController extends Controller
             'localizacao.bairro' => ['required_with:localizacao', 'string', 'max:50'],
             'localizacao.cep' => ['nullable', 'string', 'size:8'],
             'location_id' => ['prohibited'], // Localização é criada/vinculada pelo servidor.
+            // Disponibilidade do perfil; null apaga. Só estes campos são guardados.
+            'disponibilidade' => ['sometimes', 'nullable', 'array'],
+            'disponibilidade.dias' => ['required_with:disponibilidade', 'string', 'max:100'],
+            'disponibilidade.horarios' => ['required_with:disponibilidade', 'string', 'max:150'],
+            'disponibilidade.atendimentos' => ['required_with:disponibilidade', Rule::in(self::ATENDIMENTOS)],
+            'disponibilidade.distancia' => ['nullable', 'string', 'max:100'],
+            'disponibilidade.mensagem' => ['nullable', 'string', 'max:240'],
             'current_password' => ['required_with:email,password', 'current_password:web'], // Confirma a senha atual para alterações sensíveis.
         ]);
         unset($data['current_password']); // A confirmação serve só para validar; nunca é salva.
+        if (! empty($data['disponibilidade'])) {
+            // descarta chaves extras que o cliente tenha mandado
+            $data['disponibilidade'] = array_intersect_key(
+                $data['disponibilidade'],
+                array_flip(['dias', 'horarios', 'atendimentos', 'distancia', 'mensagem'])
+            );
+        }
         $localizacao = $data['localizacao'] ?? null;
         $localizacaoFoiEnviada = array_key_exists('localizacao', $data);
         unset($data['localizacao']);
@@ -134,10 +154,44 @@ class AccountController extends Controller
             'current_password' => ['required', 'current_password:web'], // Impede exclusão sem confirmação da senha.
         ]);
         $user = $request->user('web'); // Guarda a conta antes de encerrar sua sessão.
+        // Os registros somem pela chave estrangeira, mas os arquivos ficariam no disco:
+        // anota quais são antes de apagar a conta.
+        $arquivos = $this->arquivosDaConta($user);
         $this->endSession($request); // Logout vem antes: ele pode salvar o remember_token no model.
         $user->delete(); // A chave estrangeira também exclui os serviços desta conta; informar isso na confirmação do frontend.
 
+        // Só apaga os arquivos depois que a conta saiu do banco.
+        foreach ($arquivos as [$pasta, $url]) {
+            $this->apagarArquivoPublico($url, $pasta);
+        }
+
         return response()->noContent(); // HTTP 204 confirma a operação sem enviar JSON.
+    }
+
+    // Arquivos enviados pela conta: foto de perfil, portfólio e imagens das postagens.
+    // @return list<array{0: string, 1: string}> pares [pasta, url]
+    private function arquivosDaConta(User $user): array
+    {
+        $arquivos = [];
+        if ($user->avatar_url) {
+            $arquivos[] = ['avatares', $user->avatar_url];
+        }
+        foreach ($user->portfolio()->pluck('imagem_url') as $url) {
+            $arquivos[] = ['portfolio', $url];
+        }
+        foreach ($user->postagens()->whereNotNull('url_anexo')->pluck('url_anexo') as $url) {
+            $arquivos[] = ['postagens', $url];
+        }
+
+        return $arquivos;
+    }
+
+    // Apaga do disco público só arquivos enviados pela própria API (links externos são ignorados).
+    private function apagarArquivoPublico(string $url, string $pasta): void
+    {
+        if (str_contains($url, "/storage/{$pasta}/")) {
+            Storage::disk('public')->delete($pasta.'/'.basename($url));
+        }
     }
 
     // Logout encerra a sessão, mas mantém a conta e seus dados.

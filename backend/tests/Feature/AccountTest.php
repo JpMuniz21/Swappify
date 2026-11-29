@@ -6,6 +6,7 @@ use App\Models\User; // Cria contas controladas para os cenários.
 use Illuminate\Foundation\Testing\RefreshDatabase; // Recria as tabelas no SQLite em memória definido no phpunit.xml.
 use Illuminate\Support\Facades\Auth; // Limpa a autenticação entre requisições quando necessário.
 use Illuminate\Support\Facades\Hash; // Confere que as senhas foram armazenadas como hash.
+use Illuminate\Support\Facades\Storage; // Disco falso para conferir os arquivos apagados.
 use Tests\TestCase;
 
 class AccountTest extends TestCase
@@ -107,6 +108,47 @@ class AccountTest extends TestCase
         $this->assertNotNull($user->fresh()->location_id);
     }
 
+    public function test_profile_saves_and_clears_availability(): void
+    {
+        $user = User::factory()->create();
+        $disponibilidade = [
+            'dias' => 'Segunda a Sexta',
+            'horarios' => '09:00 às 12:00',
+            'atendimentos' => 'Online',
+            'distancia' => 'Fortaleza e região',
+            'mensagem' => 'Vamos combinar?',
+        ];
+
+        // chaves extras são descartadas
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => [...$disponibilidade, 'extra' => 'x']])
+            ->assertOk()
+            ->assertJsonPath('data.disponibilidade', $disponibilidade);
+
+        // continua lá ao consultar o perfil, e outros campos não mexem nela
+        $this->actingAs($user)->patchJson('/api/me', ['bio' => 'Oi'])->assertOk();
+        $this->actingAs($user)->getJson('/api/me')->assertOk()
+            ->assertJsonPath('data.disponibilidade.dias', 'Segunda a Sexta');
+
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => null])->assertOk()
+            ->assertJsonPath('data.disponibilidade', null);
+    }
+
+    public function test_availability_is_validated(): void
+    {
+        $user = User::factory()->create();
+        $valida = ['dias' => 'Sábado', 'horarios' => 'Manhã', 'atendimentos' => 'Presencial'];
+
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => ['horarios' => 'Manhã', 'atendimentos' => 'Online']])
+            ->assertUnprocessable()->assertJsonValidationErrors('disponibilidade.dias');
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => [...$valida, 'atendimentos' => 'Por telepatia']])
+            ->assertUnprocessable()->assertJsonValidationErrors('disponibilidade.atendimentos');
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => [...$valida, 'mensagem' => str_repeat('a', 241)]])
+            ->assertUnprocessable()->assertJsonValidationErrors('disponibilidade.mensagem');
+        $this->actingAs($user)->patchJson('/api/me', ['disponibilidade' => 'texto'])->assertUnprocessable();
+
+        $this->assertNull($user->fresh()->disponibilidade);
+    }
+
     public function test_profile_rejects_incomplete_location_and_external_location_id(): void
     {
         $user = User::factory()->create();
@@ -169,6 +211,48 @@ class AccountTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
         $this->assertDatabaseHas('users', ['id' => $other->id]);
         $this->assertGuest();
+    }
+
+    public function test_deleting_account_removes_its_uploaded_files_only(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        // um arquivo de cada tipo para a conta excluída, e um de outra conta
+        foreach (['avatares/minha.jpg', 'portfolio/meu.jpg', 'postagens/meu-post.jpg', 'portfolio/do-outro.jpg'] as $caminho) {
+            Storage::disk('public')->put($caminho, 'x');
+        }
+        $user->forceFill(['avatar_url' => 'http://localhost/storage/avatares/minha.jpg'])->save();
+        $user->portfolio()->create(['titulo' => 'Meu', 'imagem_url' => 'http://localhost/storage/portfolio/meu.jpg']);
+        $user->postagens()->create([
+            'titulo' => 'Design', 'conteudo' => 'Post com imagem', 'status' => 'publicada',
+            'url_anexo' => 'http://localhost/storage/postagens/meu-post.jpg',
+        ]);
+        $user->postagens()->create([ // link externo: não é arquivo nosso, não pode quebrar nada
+            'titulo' => 'Design', 'conteudo' => 'Post com link', 'status' => 'publicada',
+            'url_anexo' => 'https://exemplo.com/imagem.jpg',
+        ]);
+        $other->portfolio()->create(['titulo' => 'Do outro', 'imagem_url' => 'http://localhost/storage/portfolio/do-outro.jpg']);
+
+        $this->actingAs($user)->deleteJson('/api/me', ['current_password' => 'password'])->assertNoContent();
+
+        Storage::disk('public')->assertMissing('avatares/minha.jpg');
+        Storage::disk('public')->assertMissing('portfolio/meu.jpg');
+        Storage::disk('public')->assertMissing('postagens/meu-post.jpg');
+        Storage::disk('public')->assertExists('portfolio/do-outro.jpg');
+    }
+
+    public function test_wrong_password_keeps_account_files(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatares/minha.jpg', 'x');
+        $user = User::factory()->create();
+        $user->forceFill(['avatar_url' => 'http://localhost/storage/avatares/minha.jpg'])->save();
+
+        $this->actingAs($user)->deleteJson('/api/me', ['current_password' => 'errada'])->assertUnprocessable();
+
+        Storage::disk('public')->assertExists('avatares/minha.jpg');
     }
 
     public function test_csrf_endpoint_and_protection_with_middleware_enabled(): void

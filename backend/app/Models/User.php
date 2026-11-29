@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 
 // Mantém os campos de perfil usados pelo CRUD de serviços.
 // A data de cadastro é atribuída pelo servidor, não pelo formulário.
-#[Fillable(['name', 'email', 'password', 'profession', 'bio', 'location_id'])]
+#[Fillable(['name', 'email', 'password', 'profession', 'bio', 'location_id', 'disponibilidade'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -35,6 +35,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime', // Converte datas na leitura.
             'password' => 'hashed', // Nunca armazena a senha em texto.
             'registered_at' => 'date', // Preserva o campo introduzido na dev.
+            'disponibilidade' => 'array', // JSON no banco, objeto na API.
         ];
     }
 
@@ -51,6 +52,20 @@ class User extends Authenticatable
     public function portfolio(): HasMany
     {
         return $this->hasMany(PortfolioItem::class, 'usuario_id')->orderBy('id'); // ordem em que foram adicionadas
+    }
+
+    // "Trocas realizadas" do perfil: agendamentos concluídos em matches de que a pessoa participa
+    // (cada sessão concluída conta 1, dos dois lados do match).
+    public function trocasRealizadas(): int
+    {
+        return Agendamento::query()
+            ->where('status', 'concluida')
+            ->whereHas('troca', fn ($match) => $match->where(
+                fn ($participantes) => $participantes
+                    ->where('usuario_1_id', $this->id)
+                    ->orWhere('usuario_2_id', $this->id)
+            ))
+            ->count();
     }
 
     public function servicos(): HasMany
