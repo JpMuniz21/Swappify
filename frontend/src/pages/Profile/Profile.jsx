@@ -169,6 +169,7 @@ export default function Profile() {
   // portfolio
   const [portfolio, setPortfolio] = useState([]);
   const [modalPortfolioAberto, setModalPortfolioAberto] = useState(false);
+  const [itemAmpliado, setItemAmpliado] = useState(null); // item do portfólio aberto em tamanho grande
   const [modalNovaFotoAberto, setModalNovaFotoAberto] = useState(false);
   const [paginaPortfolio, setPaginaPortfolio] = useState(1);
   const [direcaoPortfolio, setDirecaoPortfolio] = useState('proxima'); // lado da animação ao trocar de página
@@ -1092,7 +1093,7 @@ export default function Profile() {
                     <div
                       key={item.id}
                       className="portfolio-foto-card"
-                      onClick={() => setModalPortfolioAberto(true)}
+                      onClick={() => setItemAmpliado(item)}
                       title={item.titulo}
                     >
                       <img src={item.imagem} alt={item.titulo} className="portfolio-foto-img" />
@@ -1241,12 +1242,13 @@ export default function Profile() {
                     Informe aqui seus dias, horários disponíveis e se o atendimento será online, presencial ou ambos.
                   </p>
                 </div>
+                {/* abre o formulário (o "Salvar" de verdade fica dentro dele) */}
                 <button
                   type="button"
                   className="perfil-disponibilidade-btn-salvar"
                   onClick={handleAbrirEdicaoDisponibilidade}
                 >
-                  Salvar
+                  Preencher disponibilidade
                 </button>
               </>
             ) : modoEdicaoDisponibilidade ? (
@@ -1500,15 +1502,6 @@ export default function Profile() {
                     </div>
                   )}
                 </div>
-
-                {/* botao de salvar disponibilidade */}
-                <button
-                  type="button"
-                  className="perfil-disponibilidade-btn-salvar"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                >
-                  Salvar
-                </button>
               </>
             )}
           </section>
@@ -1884,6 +1877,44 @@ export default function Profile() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* item do portfolio ampliado (clique no card) */}
+      <Modal
+        isOpen={Boolean(itemAmpliado)}
+        onClose={() => setItemAmpliado(null)}
+        title={itemAmpliado?.titulo ?? ''}
+        className="modal-portfolio-ampliado"
+      >
+        {itemAmpliado && (
+          <div className="modal-body">
+            <img src={itemAmpliado.imagem} alt={itemAmpliado.titulo} className="portfolio-ampliado-img" />
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="modal-btn-cancel"
+                onClick={() => {
+                  const item = itemAmpliado;
+                  setItemAmpliado(null);
+                  handleRemoverFotoPortfolio(item);
+                }}
+              >
+                Excluir
+              </button>
+              <button
+                type="button"
+                className="modal-btn-submit"
+                onClick={() => {
+                  const item = itemAmpliado;
+                  setItemAmpliado(null);
+                  handleAbrirEdicaoPortfolio(item);
+                }}
+              >
+                Editar
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* confirmacao de exclusao de foto do portfolio */}
