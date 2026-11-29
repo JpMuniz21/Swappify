@@ -859,6 +859,20 @@
   }
 }
 
+/* item do portfolio ampliado: foto inteira (sem cortar), o mais larga possivel */
+.modal-content.modal-portfolio-ampliado {
+  max-width: 860px;
+}
+
+.portfolio-ampliado-img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background-color: #f7f4fb;
+  display: block;
+}
+
 /* modal de editar foto do portfolio */
 .portfolio-edicao-img {
   width: 100%;
