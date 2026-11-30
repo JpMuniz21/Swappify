@@ -356,3 +356,43 @@
     padding-bottom: 0;
   }
 }
+
+/* ---- contador de mensagens não lidas (item Mensagens) ---- */
+.barra-lateral-contador {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #c93b2b;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* só ícones (compacta, tablet e rodapé do celular): vira uma bolinha no canto do ícone */
+.barra-lateral--compacta .barra-lateral-contador {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 0.65rem;
+  line-height: 17px;
+}
+
+@media (max-width: 1100px) {
+  .barra-lateral .barra-lateral-contador {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.65rem;
+    line-height: 17px;
+  }
+}

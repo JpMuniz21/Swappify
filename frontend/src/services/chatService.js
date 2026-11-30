@@ -11,3 +11,5 @@ export const enviarMensagem = async (idMatch, conteudo) => {
   const r = await requisitar(`/conversas/${idMatch}/mensagens`, "POST", { conteudo });
   return r?.data ?? r;
 };
+// Mensagens não lidas: { total, conversas: [{ id_match, quantidade, ultima_em, outro: { id, nome } }] }
+export const listarNaoLidas = () => requisitar("/me/mensagens/nao-lidas");

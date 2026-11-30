@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, useOutletContext } from 'react-router-dom';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import logo from '../../assets/logo-swappify.svg';
+import { useMensagensNaoLidas } from '../../utils/mensagensNaoLidas';
 import './BarraLateral.css';
 
 // ícones iguais em todo o app: coração = Favoritos, raio = Match, estrela = só avaliações
@@ -72,6 +73,7 @@ function Icone({ tipo }) {
 // `compacta` deixa só os ícones mesmo em tela grande (no Chat, que precisa de espaço, ou quando a pessoa recolhe)
 // `onAlternar` mostra o botão de recolher/expandir (o Chat não passa: lá ela fica sempre recolhida)
 function BarraLateral({ usuario, compacta, onAlternar }) {
+  const naoLidas = useMensagensNaoLidas();
   const nome = usuario?.name ?? 'Meu perfil';
   const avatar = usuario?.avatar_url || avatarPadrao;
   const classeItem = ({ isActive }) => `barra-lateral-item${isActive ? ' barra-lateral-item--ativo' : ''}`;
@@ -89,9 +91,19 @@ function BarraLateral({ usuario, compacta, onAlternar }) {
 
       <nav className="barra-lateral-menu" aria-label="Menu principal">
         {ITENS.map((item) => (
-          <NavLink key={item.para} to={item.para} className={classeItem} data-dica={item.texto} aria-label={item.texto}>
+          <NavLink
+            key={item.para}
+            to={item.para}
+            className={classeItem}
+            data-dica={item.texto}
+            aria-label={item.para === '/chat' && naoLidas ? `${item.texto} (${naoLidas} não lidas)` : item.texto}
+          >
             <Icone tipo={item.icone} />
             <span className="barra-lateral-texto">{item.texto}</span>
+            {/* quantas mensagens novas chegaram */}
+            {item.para === '/chat' && naoLidas > 0 && (
+              <span className="barra-lateral-contador" aria-hidden="true">{naoLidas > 99 ? '99+' : naoLidas}</span>
+            )}
           </NavLink>
         ))}
       </nav>

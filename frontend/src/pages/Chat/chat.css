@@ -215,3 +215,106 @@ input:focus-visible {
   flex-shrink: 0;
   border-radius: 50%;
 }
+
+/* lista de conversas: nome, prévia da última mensagem e contador de não lidas */
+.contato__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.contato__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contato__nome--nova {
+  font-weight: 700;
+}
+
+.contato__previa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7a7183;
+  font-size: 13px;
+}
+
+.contato__contador {
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #c93b2b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* lista de conversas: duas linhas como no WhatsApp (nome + hora / prévia + contador) */
+.contato__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contato__hora {
+  flex-shrink: 0;
+  color: #8a8094;
+  font-size: 12px;
+}
+
+.contato__hora--nova {
+  color: #c93b2b;
+  font-weight: 700;
+}
+
+/* mensagens: separador de dia */
+.janela__dia {
+  align-self: center;
+  margin: 8px 0 4px;
+}
+
+.janela__dia span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #ece6f2;
+  color: #5c5567;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* só a primeira letra maiúscula ("Segunda-feira", "Hoje"), sem mexer em "de novembro" */
+.janela__dia span::first-letter {
+  text-transform: uppercase;
+}
+
+/* horário dentro do balão (canto de baixo, à direita) */
+.balao__hora {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  color: #7a7183;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.balao__visto {
+  letter-spacing: -3px;
+  padding-right: 3px;
+}
+
+.balao__visto--lida {
+  color: #4f8fd6;
+}

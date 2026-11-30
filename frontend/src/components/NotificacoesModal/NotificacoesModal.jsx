@@ -14,6 +14,7 @@ const ICONES = {
     </>
   ),
   avaliacao: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />,
+  mensagem: <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4Z" />,
   solicitacao: (
     <>
       <path d="M4 7h16l-4-4M20 17H4l4 4" />

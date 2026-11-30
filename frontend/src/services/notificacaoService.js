@@ -90,12 +90,29 @@ function notificacoesDeTrocas(trocas) {
   });
 }
 
+// Mensagens novas no chat: um aviso por conversa ("Bia te mandou 3 mensagens").
+// O id muda a cada mensagem nova, então volta a aparecer como não lido.
+function notificacoesDeMensagens(resposta) {
+  return (resposta?.conversas ?? []).map((c) => {
+    const nome = c.outro?.nome ?? "Alguém";
+    return {
+      id: `mensagem-${c.id_match}-${c.ultima_em}`,
+      tipo: "mensagem",
+      titulo: c.quantidade === 1 ? "Nova mensagem" : "Novas mensagens",
+      descricao: c.quantidade === 1 ? `${nome} te mandou uma mensagem.` : `${nome} te mandou ${c.quantidade} mensagens.`,
+      data: c.ultima_em,
+      link: `/chat?match=${c.id_match}`,
+    };
+  });
+}
+
 export async function listarNotificacoes() {
-  const [matches, agendamentos, trocas] = await Promise.all([
+  const [matches, agendamentos, trocas, naoLidas] = await Promise.all([
     requisitar("/matches").then(comoLista),
     // se a agenda ou as trocas falharem, as notificações de match continuam funcionando
     requisitar("/agendamentos").then(comoLista).catch(() => []),
     requisitar("/me/trocas").then(comoLista).catch(() => []),
+    requisitar("/me/mensagens/nao-lidas").catch(() => null),
   ]);
 
   const deMatch = matches.map((m) => ({
@@ -110,7 +127,7 @@ export async function listarNotificacoes() {
 
   const deAgendamento = agendamentos.map(notificacaoDeAgendamento).filter(Boolean);
 
-  return [...deMatch, ...deAgendamento, ...notificacoesDeTrocas(trocas)].sort((a, b) => new Date(b.data) - new Date(a.data));
+  return [...deMatch, ...deAgendamento, ...notificacoesDeTrocas(trocas), ...notificacoesDeMensagens(naoLidas)].sort((a, b) => new Date(b.data) - new Date(a.data));
 }
 
 export function lerIdsLidos() {
