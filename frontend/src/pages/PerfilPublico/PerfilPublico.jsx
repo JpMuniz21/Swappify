@@ -4,7 +4,6 @@ import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
-import Modal from '../../components/Modal/Modal';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
