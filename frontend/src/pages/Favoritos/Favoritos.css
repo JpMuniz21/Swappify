@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   flex-shrink: 0;
 }
 
@@ -72,7 +72,7 @@
   background: #ffffff;
   border: 1.5px solid #dcd7e3;
   border-radius: 9999px;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -172,13 +172,13 @@
 .fav-btn-ver-perfil {
   background: transparent;
   border-color: #dcd7e3;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .fav-btn-ver-perfil:hover {
   background: #f7f3fc;
   border-color: #b884d6;
-  color: #5a1f9a;
+  color: var(--roxo-escuro);
 }
 
 .fav-servico-card .fav-btn-remover {
@@ -231,9 +231,3 @@
   font-size: 0.85rem;
 }
 
-.fav-carregando {
-  margin: 24px 0;
-  text-align: center;
-  color: #726c7c;
-  font-size: 0.9rem;
-}

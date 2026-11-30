@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './Configuracoes.css';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 
 const preferenciasIniciais = {
   mensagens: true,
@@ -119,6 +120,7 @@ export default function Configuracoes() {
       <Navbar
   onEditProfile={() => navigate('/perfil')}
 />
+      <ComBarraLateral>
 
       <main className="settings-main">
         <div className="settings-intro">
@@ -358,6 +360,7 @@ export default function Configuracoes() {
           </section>
         </div>
       </main>
+      </ComBarraLateral>
     </div>
   );
 }

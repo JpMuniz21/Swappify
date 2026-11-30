@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import MatchCard from '../../components/MatchCard/MatchCard';
 import MatchAcoes from '../../components/MatchAcoes/MatchAcoes';
 import MatchOverlay from '../../components/MatchOverlay/MatchOverlay';
@@ -226,6 +227,7 @@ export default function Match() {
   return (
     <div className="match-pagina">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
+      <ComBarraLateral>
 
       <main className="match-main" id="main-content">
         <div className="match-container">
@@ -298,6 +300,7 @@ export default function Match() {
           </button>
         </div>
       </Modal>
+      </ComBarraLateral>
     </div>
   );
 }

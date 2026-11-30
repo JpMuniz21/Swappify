@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
+import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import Calendario from '../../components/Calendario/Calendario';
 import AgendamentoForm from '../../components/AgendamentoForm/AgendamentoForm';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
@@ -341,6 +344,7 @@ export default function Agendamentos() {
   return (
     <div className="agenda-pagina">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
+      <ComBarraLateral>
 
       <main className="agenda">
         <header className="agenda-cabecalho">
@@ -361,7 +365,11 @@ export default function Agendamentos() {
         {erro && <p className="agenda-erro" role="alert">{erro}</p>}
 
         {carregando ? (
-          <p className="agenda-vazio">Carregando agendamentos…</p>
+          // mesmo desenho da tela pronta: calendário à esquerda e o painel do dia à direita
+          <div className="agenda-corpo">
+            <Esqueleto variante="calendario" quantidade={1} rotulo="Carregando agendamentos" />
+            <Esqueleto variante="linha" quantidade={2} rotulo="Carregando agendamentos do dia" />
+          </div>
         ) : (
           <>
             <div className="agenda-corpo">
@@ -378,7 +386,13 @@ export default function Agendamentos() {
               <aside className="agenda-dia" aria-live="polite">
                 <h2>{tituloDia}</h2>
                 {doDia.length === 0 ? (
-                  <p className="agenda-vazio">Nenhum agendamento neste dia.</p>
+                  <EstadoVazio compacto icone="agenda" titulo="Nada marcado neste dia">
+                    {trocas.length > 0 && (
+                      <button type="button" className="estado-vazio-btn estado-vazio-btn--secundario" onClick={abrirNovo}>
+                        + Agendar
+                      </button>
+                    )}
+                  </EstadoVazio>
                 ) : (
                   <ul>
                     {doDia.map((item) => (
@@ -395,7 +409,12 @@ export default function Agendamentos() {
             <section className="agenda-proximos">
               <h2>Próximos agendamentos</h2>
               {proximos.length === 0 ? (
-                <p className="agenda-vazio">Você não tem agendamentos futuros.</p>
+                <EstadoVazio
+                  compacto
+                  icone="agenda"
+                  titulo="Nenhum agendamento futuro"
+                  texto="Combine um horário com alguém com quem você deu match para fazer a troca."
+                />
               ) : (
                 <ul>
                   {proximos.map((item) => (
@@ -438,6 +457,7 @@ export default function Agendamentos() {
           onCancelar={() => setPedido(null)}
         />
       )}
+      </ComBarraLateral>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
+import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import { logout } from '../../services/authService';
 import { listarPostagens, criarPostagem } from '../../services/postagemService';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
-import avatarPadrao from '../../assets/avatar-padrao.svg';
-import logo from '../../assets/logo-swappify.svg';
 import './Feed.css';
 
 const INTERESSES = ['Design', 'Marketing', 'Tecnologia', 'Educação', 'Pet'];
@@ -41,25 +42,33 @@ function paraPost(api) {
 
 function Icone({ tipo }) {
   const desenhos = {
-    busca: <><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></>,
-    coracao: <path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-4 5 2 10 8 15 6-5 12-10 8-15Z" />,
-    mensagem: <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4Z" />,
-    estrela: <path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" />,
-    troca: <><path d="M4 7h16l-4-4M20 17H4l4 4" /><path d="M20 7v4M4 17v-4" /></>,
-    agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 11h18" /></>,
-    ajustes: <><circle cx="12" cy="12" r="3" /><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z" /></>,
     foto: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8" cy="8" r="1" /><path d="m3 17 5-5 4 4 4-6 5 7" /></>,
     video: <><rect x="2" y="5" width="14" height="14" rx="2" /><path d="m16 9 6-4v14l-6-4" /></>,
+    filtro: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
+    direita: <path d="m9 6 6 6-6 6" />,
     pessoa: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{desenhos[tipo]}</svg>;
 }
 
+const CHAVE_FILTROS_RECOLHIDOS = 'swappify:filtros-recolhidos';
+
+// sem escolha salva: aberto no computador (como a coluna da direita das redes sociais e os
+// filtros de sites de busca) e recolhido no celular/tablet, onde empurraria os posts para baixo.
+// 850px é onde os filtros saem da lateral e vão para cima dos posts (ver Feed.css)
+function lerFiltrosRecolhidos() {
+  try {
+    const salvo = localStorage.getItem(CHAVE_FILTROS_RECOLHIDOS);
+    if (salvo !== null) return salvo === '1';
+  } catch {
+    // sem acesso ao armazenamento: usa o padrão pelo tamanho da tela
+  }
+  return window.matchMedia('(max-width: 850px)').matches;
+}
+
 export default function Feed() {
   const navigate = useNavigate();
   const { usuario } = useOutletContext() ?? {};
-  const nomeUsuario = usuario?.name ?? 'Meu perfil';
-  const avatarUsuario = usuario?.avatar_url || avatarPadrao;
   const [texto, setTexto] = useState('');
   const [servicoSelecionado, setServicoSelecionado] = useState('');
   const [arquivo, setArquivo] = useState(null);
@@ -73,6 +82,18 @@ export default function Feed() {
   const [aplicados, setAplicados] = useState(FILTROS);
   const [mais, setMais] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [filtrosRecolhidos, setFiltrosRecolhidos] = useState(lerFiltrosRecolhidos);
+
+  // a escolha fica salva no navegador, como a da barra lateral
+  function alternarFiltros() {
+    const novo = !filtrosRecolhidos;
+    setFiltrosRecolhidos(novo);
+    try {
+      localStorage.setItem(CHAVE_FILTROS_RECOLHIDOS, novo ? '1' : '0');
+    } catch {
+      // sem acesso ao armazenamento: vale só até recarregar a página
+    }
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -161,33 +182,14 @@ export default function Feed() {
     (!aplicados.interesses.length || aplicados.interesses.includes(post.servico))
   );
 
+  const filtrosAtivos = ['servico', 'cidade', 'distancia', 'disponibilidade'].filter(campo => aplicados[campo]).length
+    + aplicados.interesses.length;
+
   return (
     <div className="feed-page">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
-      <div className="feed-layout">
-
-        <aside className="feed-sidebar" aria-label="Navegação do feed">
-          <Link to="/perfil" className="feed-profile">
-            <img src={avatarUsuario} alt="" />
-            <span><strong>{nomeUsuario}</strong><small>Ver meu perfil</small></span>
-          </Link>
-          <nav className="feed-menu" aria-label="Menu principal">
-            <Link to="/feed" aria-current="page"><Icone tipo="busca" />Descobrir</Link>
-            <Link to="/match"><Icone tipo="coracao" />Matches</Link>
-            <Link to="/chat"><Icone tipo="mensagem" />Mensagens</Link>
-            <Link to="/favoritos"><Icone tipo="estrela" />Favoritos</Link>
-            <Link to="/minhas-trocas"><Icone tipo="troca" />Minhas Trocas</Link>
-            <Link to="/agendamentos"><Icone tipo="agenda" />Agendamentos</Link>
-            <Link to="/configuracoes"><Icone tipo="ajustes" />Configurações</Link>
-          </nav>
-          <div className="feed-ad">
-            <div className="feed-ad-art">
-              <img src={logo} alt="" />
-              <span>Seu talento vale<br /><strong>uma nova troca.</strong></span>
-            </div>
-            <strong>Anuncie com Swappify</strong>
-          </div>
-        </aside>
+      <ComBarraLateral>
+      <div className={`feed-layout${filtrosRecolhidos ? ' feed-layout--filtros-recolhidos' : ''}`}>
 
         <main className="feed-main" aria-label="Publicações">
           <h1 className="feed-sr-only">Feed de serviços</h1>
@@ -271,22 +273,50 @@ export default function Feed() {
               </article>
             ))}
 
-            {carregando && <p className="feed-empty" role="status">Carregando publicações…</p>}
+            {carregando && <Esqueleto variante="post" quantidade={2} rotulo="Carregando publicações" />}
 
-            {!carregando && !visiveis.length && (
-              <p className="feed-empty">
-                {posts.length
-                  ? 'Nenhuma publicação encontrada. Experimente limpar os filtros.'
-                  : 'Ainda não há publicações. Que tal fazer a primeira?'}
-              </p>
-            )}
+            {!carregando && !visiveis.length && (posts.length ? (
+              <EstadoVazio
+                icone="busca"
+                titulo="Nenhuma publicação encontrada"
+                texto="Nenhum post combina com esses filtros. Tente tirar algum deles."
+              >
+                <button type="button" className="estado-vazio-btn" onClick={() => { setFiltros(FILTROS); setAplicados(FILTROS); }}>
+                  Limpar filtros
+                </button>
+              </EstadoVazio>
+            ) : (
+              <EstadoVazio
+                icone="post"
+                titulo="Ainda não há publicações"
+                texto="Que tal fazer a primeira? Conte o que você oferece ou o serviço que está procurando."
+              >
+                <button type="button" className="estado-vazio-btn" onClick={() => document.getElementById('feed-texto')?.focus()}>
+                  Escrever publicação
+                </button>
+              </EstadoVazio>
+            ))}
           </div>
         </main>
 
+        {filtrosRecolhidos ? (
+          <aside className="feed-filters feed-filters--recolhido" aria-label="Filtros de publicações">
+            <button type="button" className="feed-filtros-abrir" onClick={alternarFiltros} aria-label={`Mostrar filtros${filtrosAtivos ? ` (${filtrosAtivos} ativos)` : ''}`} aria-expanded="false">
+              <Icone tipo="filtro" />
+              <span className="feed-filtros-abrir-texto">Filtrar</span>
+              {filtrosAtivos > 0 && <span className="feed-filtros-contador" aria-hidden="true">{filtrosAtivos}</span>}
+            </button>
+          </aside>
+        ) : (
         <aside className="feed-filters" aria-label="Filtros de publicações">
           <div className="feed-filter-heading">
             <h2>Filtrar</h2>
-            <button onClick={() => { setFiltros(FILTROS); setAplicados(FILTROS); }}>Limpar</button>
+            <div className="feed-filter-heading-acoes">
+              <button onClick={() => { setFiltros(FILTROS); setAplicados(FILTROS); }}>Limpar</button>
+              <button type="button" className="feed-filtros-recolher" onClick={alternarFiltros} aria-label="Recolher filtros" data-dica="Recolher filtros" aria-expanded="true">
+                <Icone tipo="direita" />
+              </button>
+            </div>
           </div>
           <form onSubmit={e => { e.preventDefault(); setAplicados({ ...filtros, interesses: [...filtros.interesses] }); }}>
             {[
@@ -316,8 +346,10 @@ export default function Feed() {
             <button type="submit" className="feed-apply">Aplicar filtros</button>
           </form>
         </aside>
+        )}
 
       </div>
+      </ComBarraLateral>
     </div>
   );
 }

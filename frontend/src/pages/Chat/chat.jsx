@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
+import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import TextoComDatas from "../../components/TextoComDatas/TextoComDatas";
 import {
   listarConversas,
@@ -133,6 +136,7 @@ export default function Chat() {
   return (
     <div className="pagina">
       <Navbar usuario={usuario} />
+      <ComBarraLateral compacta>
 
       <div className="chat">
         <aside className="lateral">
@@ -144,6 +148,8 @@ export default function Chat() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
+
+          {carregando && <Esqueleto variante="linha" quantidade={4} rotulo="Carregando conversas" />}
 
           <ul className="lateral__lista">
             {conversasFiltradas.map((c) => (
@@ -164,11 +170,22 @@ export default function Chat() {
         </aside>
 
         <section className="janela">
-          {carregando && <p style={{ padding: 24 }}>Carregando...</p>}
           {erro && <p style={{ padding: 24, color: "crimson" }}>{erro}</p>}
-          {!carregando && !erro && !conversaAtiva && (
-            <p style={{ padding: 24 }}>Você ainda não tem conversas.</p>
-          )}
+          {!carregando && !erro && !conversaAtiva && (conversas.length ? (
+            <EstadoVazio
+              icone="conversa"
+              titulo="Escolha uma conversa"
+              texto="Selecione alguém na lista ao lado para ver as mensagens."
+            />
+          ) : (
+            <EstadoVazio
+              icone="conversa"
+              titulo="Você ainda não tem conversas"
+              texto="Quando você e outra pessoa derem match, a conversa aparece aqui."
+            >
+              <Link to="/match" className="estado-vazio-btn">Encontrar pessoas</Link>
+            </EstadoVazio>
+          ))}
 
           {conversaAtiva && (
             <>
@@ -219,6 +236,7 @@ export default function Chat() {
           )}
         </section>
       </div>
+      </ComBarraLateral>
     </div>
   );
 }

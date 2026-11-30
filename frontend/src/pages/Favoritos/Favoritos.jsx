@@ -1,6 +1,8 @@
 ﻿import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import FavoritosPessoaCard from '../../components/FavoritosPessoaCard/FavoritosPessoaCard';
 import FavoritosServicoCard from '../../components/FavoritosServicoCard/FavoritosServicoCard';
 import FavoritosFiltros from '../../components/FavoritosFiltros/FavoritosFiltros';
@@ -163,6 +165,7 @@ export default function Favoritos() {
   return (
     <div className="fav-pagina">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
+      <ComBarraLateral>
 
       <main className="fav-main" id="main-content">
         <div className="fav-container">
@@ -203,7 +206,7 @@ export default function Favoritos() {
           <FavoritosFiltros filtroAtivo={filtro} onFiltroChange={setFiltro} />
 
           {aviso && <p className="fav-aviso" role="alert">{aviso}</p>}
-          {carregando && <p className="fav-carregando" role="status">Carregando favoritos…</p>}
+          {carregando && <Esqueleto variante="card" quantidade={6} rotulo="Carregando favoritos" />}
 
           {/* grid de pessoas (matches) */}
           {pessoasFiltradas.length > 0 && (
@@ -260,6 +263,7 @@ export default function Favoritos() {
           onCancelar={() => setConfirmacao(null)}
         />
       )}
+      </ComBarraLateral>
     </div>
   );
 }

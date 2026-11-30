@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Modal from '../../components/Modal/Modal';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import ServiceSelectModal, { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
@@ -712,6 +713,7 @@ export default function Profile() {
         onLogout={handleLogout}
         onEditProfile={abrirEdicaoPerfil}
       />
+      <ComBarraLateral usuario={usuario}>
 
       {/* conteudo principal */}
       <main className="perfil-main">
@@ -1957,6 +1959,7 @@ export default function Profile() {
           </p>
         </div>
       </Modal>
+      </ComBarraLateral>
     </div>
   );
 }

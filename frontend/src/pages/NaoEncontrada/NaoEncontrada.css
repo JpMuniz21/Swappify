@@ -1,0 +1,105 @@
+.nao-encontrada {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at 85% 15%, #faf2da, transparent 45%),
+    linear-gradient(135deg, #f7f5ff, #e6d6f3);
+  font-family: "Jost", "Segoe UI", sans-serif;
+  color: var(--roxo-escuro);
+}
+
+.nao-encontrada-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 32px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 12px 40px rgba(63, 38, 80, 0.12);
+  text-align: center;
+}
+
+.nao-encontrada-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.nao-encontrada-codigo {
+  margin: 8px 0 0;
+  font-family: "Montserrat", sans-serif;
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, var(--roxo-escuro), #b884d6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nao-encontrada h1 {
+  margin: 12px 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.nao-encontrada-texto {
+  margin: 0 auto;
+  max-width: 320px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #6e6673;
+}
+
+.nao-encontrada-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.nao-encontrada-btn {
+  padding: 11px 22px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--roxo-escuro), var(--roxo-escuro-forte));
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(86, 54, 104, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nao-encontrada-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(86, 54, 104, 0.32);
+}
+
+.nao-encontrada-btn--secundario {
+  background: #f3ebfa;
+  color: var(--roxo-escuro-forte);
+  box-shadow: none;
+}
+
+.nao-encontrada-btn--secundario:hover {
+  background: #eadcf5;
+  box-shadow: none;
+}
+
+.nao-encontrada-btn:focus-visible {
+  outline: 2px solid #b884d6;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nao-encontrada-btn:hover {
+    transform: none;
+  }
+}

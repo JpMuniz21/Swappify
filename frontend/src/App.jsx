@@ -12,6 +12,7 @@ import Favoritos from './pages/Favoritos/Favoritos';
 import Match from './pages/Match/Match';
 import MinhasTrocas from './pages/MinhasTrocas';
 import Agendamentos from './pages/Agendamentos/Agendamentos';
+import NaoEncontrada from './pages/NaoEncontrada/NaoEncontrada';
 
 export default function App() {
   return (
@@ -38,7 +39,8 @@ export default function App() {
           
         </Route>
 
-        <Route path="*" element={<Navigate to="/feed" replace />} />
+        {/* endereço que não existe: página 404 (antes redirecionava para o Feed sem avisar) */}
+        <Route path="*" element={<NaoEncontrada />} />
       </Routes>
     </BrowserRouter>
   );
