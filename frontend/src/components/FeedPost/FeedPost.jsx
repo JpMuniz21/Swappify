@@ -4,11 +4,14 @@ import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { listarComentarios, comentarPostagem, excluirComentario } from '../../services/postagemService';
 import FotoAmpliada from '../FotoAmpliada/FotoAmpliada';
 import QuemCurtiu from './QuemCurtiu';
+import DarMatchModal from '../DarMatch/DarMatchModal';
 import './FeedPost.css';
 
 function Icone({ tipo, preenchido = false }) {
   const desenhos = {
     curtir: <path d="M7 10v11H3V10h4Zm0 0 4-7a2.5 2.5 0 0 1 3 2.6L13.5 9H19a2 2 0 0 1 2 2.3l-1.3 7.5A2.5 2.5 0 0 1 17.2 21H7" />,
+    // raio = Match em todo o app (barra lateral, perfil)
+    raio: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
     coracao: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />,
     comentar: <><path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5A8.5 8.5 0 1 1 21 12Z" /><circle cx="8.5" cy="12" r=".6" /><circle cx="12" cy="12" r=".6" /><circle cx="15.5" cy="12" r=".6" /></>,
     enviar: <path d="m22 2-7 20-4-9-9-4 20-7Z" />,
@@ -25,7 +28,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /**
  * Card de uma publicação do feed: cabeçalho com menu (···), texto, imagem,
- * contadores e as ações Curtir, Combinar (abre o perfil do autor) e Comentar.
+ * contadores e as ações Curtir, Combinar (abre o Dar Match com os serviços do autor) e Comentar.
  */
 export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, onApagar, apagando, onComentariosMudaram, onSessaoExpirada }) {
   const navigate = useNavigate();
@@ -34,6 +37,7 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
   const [menuAberto, setMenuAberto] = useState(false);
   const [fotoAberta, setFotoAberta] = useState(false);
   const [quemCurtiuAberto, setQuemCurtiuAberto] = useState(false);
+  const [darMatchAberto, setDarMatchAberto] = useState(false);
   const menuRef = useRef(null);
 
   const [comentariosAbertos, setComentariosAbertos] = useState(false);
@@ -169,6 +173,14 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
       {fotoAberta && (
         <FotoAmpliada src={post.imagem} alt="Mídia da publicação" legenda={post.nome} onClose={() => setFotoAberta(false)} />
       )}
+      {darMatchAberto && (
+        <DarMatchModal
+          pessoa={{ id: post.usuarioId, name: post.nome }}
+          modo="match"
+          linkPerfil
+          onClose={() => setDarMatchAberto(false)}
+        />
+      )}
       {quemCurtiuAberto && (
         <QuemCurtiu
           postagemId={post.id}
@@ -206,10 +218,11 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
         <button
           type="button"
           className="feed-post-acao feed-post-acao--combinar"
-          onClick={() => navigate(`/perfil/${post.usuarioId}`)}
-          title={ehMeu ? 'Ver meu perfil' : `Ver os serviços de ${post.nome} e combinar uma troca`}
+          // no post dos outros, abre direto a escolha do serviço para dar match (sem sair do Feed)
+          onClick={() => (ehMeu ? navigate('/perfil') : setDarMatchAberto(true))}
+          title={ehMeu ? 'Ver meu perfil' : `Escolher um serviço de ${post.nome} e dar match`}
         >
-          <Icone tipo="coracao" />
+          <Icone tipo="raio" />
           <span>Combinar</span>
         </button>
         <button
