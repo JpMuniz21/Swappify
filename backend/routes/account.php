@@ -64,6 +64,7 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::post('/me/avatar', [AccountController::class, 'avatar']); // Envia a foto de perfil (arquivo, não JSON).
         Route::delete('/me', [AccountController::class, 'destroy']); // Exclui a conta confirmando a senha.
         Route::get('/conversas', [ChatController::class, 'conversas']);
+        Route::get('/me/mensagens/nao-lidas', [ChatController::class, 'naoLidas']); // contador da barra lateral e sininho
         // IDs são números; outro valor responde 404 (no Postgres, comparar texto com bigint daria erro 500).
         Route::get('/conversas/{idMatch}/mensagens', [ChatController::class, 'mensagens'])
             ->whereNumber('idMatch');

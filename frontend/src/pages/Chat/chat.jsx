@@ -11,9 +11,11 @@ import {
   listarMensagens,
   enviarMensagem,
 } from "../../services/chatService";
+import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
 import "./chat.css";
 
 const INTERVALO_ATUALIZACAO = 4000; // busca mensagens novas a cada 4 segundos
+const INTERVALO_CONVERSAS = 15000; // atualiza a lista de conversas (não lidas, última mensagem) a cada 15 s
 
 function Avatar({ nome = "?", url, tamanho = 32 }) {
   if (url) {
@@ -48,6 +50,9 @@ export default function Chat() {
   const [erro, setErro] = useState("");
 
   const fimDasMensagens = useRef(null);
+  // conversas atuais, para o efeito das mensagens saber se a conversa aberta tinha não lidas
+  const conversasRef = useRef(conversas);
+  useEffect(() => { conversasRef.current = conversas; }, [conversas]);
 
   // 1) Ao abrir a tela: carrega as conversas de quem está logado
   useEffect(() => {
@@ -78,6 +83,12 @@ export default function Chat() {
       try {
         const nova = await listarMensagens(conversaAtivaId);
         if (!ativo) return;
+        // abrir a conversa marca as mensagens como lidas no backend: zera o contador dela
+        // e avisa a barra lateral (só quando tinha algo não lido, para não chamar a cada 4 s)
+        if (conversasRef.current.find((c) => c.id_match === conversaAtivaId)?.nao_lidas) {
+          setConversas((atual) => atual.map((c) => (c.id_match === conversaAtivaId ? { ...c, nao_lidas: 0 } : c)));
+          avisarMensagensLidas();
+        }
         // só atualiza se mudou (evita rolar a tela sem necessidade)
         setMensagens((atual) =>
           atual.length === nova.length &&
@@ -98,6 +109,22 @@ export default function Chat() {
       clearInterval(timer);
     };
   }, [conversaAtivaId]);
+
+  // 2b) A lista de conversas também se atualiza (mensagem nova em outra conversa sobe para o topo
+  // com o contador). A conversa aberta fica com 0: as mensagens dela já são lidas ao chegar.
+  useEffect(() => {
+    if (carregando) return undefined;
+    const timer = setInterval(async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const lista = await listarConversas();
+        setConversas(lista.map((c) => (c.id_match === conversaAtivaId ? { ...c, nao_lidas: 0 } : c)));
+      } catch {
+        // mantém a lista atual; tenta de novo na próxima volta
+      }
+    }, INTERVALO_CONVERSAS);
+    return () => clearInterval(timer);
+  }, [carregando, conversaAtivaId]);
 
   // 3) Rola até a última mensagem
   useEffect(() => {
@@ -164,7 +191,19 @@ export default function Chat() {
                   onClick={() => abrirConversa(c.id_match)}
                 >
                   <Avatar nome={c.outro?.nome} url={c.outro?.avatar_url} tamanho={30} />
-                  <span>{c.outro?.nome}</span>
+                  <span className="contato__textos">
+                    <span className={"contato__nome" + (c.nao_lidas ? " contato__nome--nova" : "")}>{c.outro?.nome}</span>
+                    {c.ultima_mensagem && (
+                      <span className="contato__previa">
+                        {c.ultima_mensagem.minha ? "Você: " : ""}{c.ultima_mensagem.conteudo}
+                      </span>
+                    )}
+                  </span>
+                  {c.nao_lidas > 0 && (
+                    <span className="contato__contador" aria-label={`${c.nao_lidas} não lidas`}>
+                      {c.nao_lidas > 99 ? "99+" : c.nao_lidas}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

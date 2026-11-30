@@ -215,3 +215,44 @@ input:focus-visible {
   flex-shrink: 0;
   border-radius: 50%;
 }
+
+/* lista de conversas: nome, prévia da última mensagem e contador de não lidas */
+.contato__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.contato__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contato__nome--nova {
+  font-weight: 700;
+}
+
+.contato__previa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7a7183;
+  font-size: 13px;
+}
+
+.contato__contador {
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #c93b2b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}

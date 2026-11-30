@@ -4,23 +4,38 @@ namespace App\Http\Controllers;
 
 use App\Models\Mensagem;
 use App\Models\Troca;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class ChatController extends Controller
 {
-    // GET /api/conversas: retorna somente matches ativos da pessoa logada.
+    // GET /api/conversas: matches ativos da pessoa logada, com quantas mensagens não lidas
+    // cada uma tem e a última mensagem; a conversa com atividade mais recente vem primeiro.
     public function conversas(Request $request): JsonResponse
     {
         $meuId = $request->user()->id;
         $matches = Troca::with(['usuario1', 'usuario2'])
+            ->withCount(['mensagens as nao_lidas' => fn ($q) => $q
+                ->where('remetente_id', '!=', $meuId)
+                ->where('lida', false)])
             ->where('status', 'ativo')
             ->where(fn ($query) => $query->where('usuario_1_id', $meuId)->orWhere('usuario_2_id', $meuId))
-            ->orderByDesc('data_match')
             ->get();
 
-        return response()->json($matches->map(function (Troca $match) use ($meuId): array {
+        // última mensagem de cada conversa (uma consulta só)
+        $ultimas = Mensagem::query()
+            ->whereIn('match_id', $matches->pluck('id'))
+            ->orderByDesc('data_envio')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('match_id')
+            ->keyBy('match_id');
+
+        $lista = $matches->map(function (Troca $match) use ($meuId, $ultimas): array {
             $outro = $match->usuario_1_id === $meuId ? $match->usuario2 : $match->usuario1;
+            $ultima = $ultimas->get($match->id);
 
             return [
                 'id_match' => $match->id,
@@ -29,8 +44,48 @@ class ChatController extends Controller
                     'nome' => $outro->name,
                     'avatar_url' => $outro->avatar_url,
                 ],
+                'nao_lidas' => (int) $match->nao_lidas,
+                'ultima_mensagem' => $ultima ? [
+                    'conteudo' => $ultima->conteudo,
+                    'data_envio' => $ultima->data_envio,
+                    'minha' => $ultima->remetente_id === $meuId,
+                ] : null,
+                // para ordenar: última mensagem ou, sem mensagens, a data do match
+                'atividade' => $ultima?->data_envio ?? $match->data_match,
             ];
-        })->values());
+        });
+
+        return response()->json($lista->sortByDesc(fn (array $conversa) => Carbon::parse($conversa['atividade'])->getTimestamp())->values());
+    }
+
+    // GET /api/me/mensagens/nao-lidas: total de mensagens não lidas e de quem (barra lateral e sininho)
+    public function naoLidas(Request $request): JsonResponse
+    {
+        $meuId = $request->user()->id;
+        $porConversa = Mensagem::query()
+            ->where('remetente_id', '!=', $meuId)
+            ->where('lida', false)
+            ->whereHas('match', fn ($match) => $match
+                ->where('status', 'ativo')
+                ->where(fn ($q) => $q->where('usuario_1_id', $meuId)->orWhere('usuario_2_id', $meuId)))
+            ->selectRaw('match_id, count(*) as quantidade, max(data_envio) as ultima_em, max(remetente_id) as remetente_id')
+            ->groupBy('match_id')
+            ->get();
+
+        $remetentes = User::query()->whereIn('id', $porConversa->pluck('remetente_id'))->get()->keyBy('id');
+
+        return response()->json([
+            'total' => (int) $porConversa->sum('quantidade'),
+            'conversas' => $porConversa->map(fn ($linha) => [
+                'id_match' => $linha->match_id,
+                'quantidade' => (int) $linha->quantidade,
+                'ultima_em' => $linha->ultima_em,
+                'outro' => [
+                    'id' => $linha->remetente_id,
+                    'nome' => $remetentes->get($linha->remetente_id)?->name,
+                ],
+            ])->values(),
+        ]);
     }
 
     // GET /api/conversas/{idMatch}/mensagens
