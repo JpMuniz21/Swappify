@@ -109,6 +109,31 @@ class MinhasTrocasTest extends TestCase
         $this->assertSame(['em_andamento'], collect($depois->json('data'))->pluck('status')->all());
     }
 
+    public function test_refused_request_disappears_without_affecting_the_other_person_and_can_be_undone(): void
+    {
+        $ana = User::factory()->create();
+        $bia = User::factory()->create();
+        $unhas = Servico::factory()->create(['usuario_id' => $ana->id]);
+        $this->actingAs($bia)->postJson('/api/interesses', ['servico_id' => $unhas->id])->assertCreated();
+
+        $this->actingAs($ana)->getJson('/api/me/trocas')->assertJsonPath('meta.metricas.aguardando', 1);
+
+        $this->actingAs($ana)->postJson("/api/me/solicitacoes/{$bia->id}/recusar")->assertOk();
+        $this->actingAs($ana)->postJson("/api/me/solicitacoes/{$bia->id}/recusar")->assertOk(); // repetir não duplica
+        $this->assertDatabaseCount('solicitacoes_recusadas', 1);
+
+        $this->actingAs($ana)->getJson('/api/me/trocas')
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.metricas.aguardando', 0);
+        // a Bia continua com o favorito dela (não é avisada nem perde nada)
+        $this->actingAs($bia)->getJson('/api/interesses')->assertOk()->assertJsonCount(1, 'data');
+
+        // desfazer: volta a aparecer
+        $this->actingAs($ana)->deleteJson("/api/me/solicitacoes/{$bia->id}/recusar")->assertOk();
+        $this->actingAs($ana)->getJson('/api/me/trocas')->assertJsonPath('meta.metricas.aguardando', 1);
+
+        $this->actingAs($ana)->postJson("/api/me/solicitacoes/{$ana->id}/recusar")->assertStatus(422);
+    }
+
     public function test_canceled_match_does_not_come_back_as_request(): void
     {
         $ana = User::factory()->create();

@@ -334,3 +334,21 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* "Desfazer" no aviso depois de recusar uma solicitação */
+.minhas-trocas-aviso-desfazer {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.minhas-trocas-aviso-desfazer:hover {
+  background: #ffffff;
+}

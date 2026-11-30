@@ -6,6 +6,7 @@ use App\Models\Agendamento;
 use App\Models\Avaliacao;
 use App\Models\Interesse;
 use App\Models\Servico;
+use App\Models\SolicitacaoRecusada;
 use App\Models\Troca;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +64,8 @@ class MinhasTrocasController extends Controller
             ->where('status', 'ativo')
             ->where('usuario_id', '!=', $meuId)
             ->whereNotIn('usuario_id', $parceiros)
+            // solicitações que eu recusei não voltam
+            ->whereNotIn('usuario_id', SolicitacaoRecusada::query()->where('usuario_id', $meuId)->select('interessado_id'))
             ->whereHas('servico', fn ($q) => $q->where('usuario_id', $meuId))
             ->orderByDesc('data_criacao')
             ->get()
@@ -83,6 +86,31 @@ class MinhasTrocasController extends Controller
                 ],
             ],
         ]);
+    }
+
+    // POST /me/solicitacoes/{usuario}/recusar: esconde a solicitação dessa pessoa da minha lista.
+    // Ela não é avisada; se eu mudar de ideia, dá para desfazer (DELETE) ou favoritar um serviço dela.
+    public function recusar(Request $request, User $usuario): JsonResponse
+    {
+        abort_if($usuario->id === $request->user()->id, 422, 'Não dá para recusar a si mesmo.');
+
+        SolicitacaoRecusada::query()->firstOrCreate([
+            'usuario_id' => $request->user()->id,
+            'interessado_id' => $usuario->id,
+        ]);
+
+        return response()->json(['message' => 'Solicitação recusada.']);
+    }
+
+    // DELETE /me/solicitacoes/{usuario}/recusar: desfaz (a solicitação volta a aparecer)
+    public function desfazerRecusa(Request $request, User $usuario): JsonResponse
+    {
+        SolicitacaoRecusada::query()
+            ->where('usuario_id', $request->user()->id)
+            ->where('interessado_id', $usuario->id)
+            ->delete();
+
+        return response()->json(['message' => 'Recusa desfeita.']);
     }
 
     private function troca(Troca $match, int $meuId, Collection $agendamentos, Collection $jaAvaliei): array

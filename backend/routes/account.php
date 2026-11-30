@@ -51,6 +51,9 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::get('/usuarios/{usuario}', [PerfilPublicoController::class, 'show'])->whereNumber('usuario');
         // Tela Minhas Trocas: trocas (com status pelos agendamentos) + solicitações recebidas
         Route::get('/me/trocas', [MinhasTrocasController::class, 'index']);
+        // Recusar (ou desfazer a recusa de) uma solicitação de troca recebida
+        Route::post('/me/solicitacoes/{usuario}/recusar', [MinhasTrocasController::class, 'recusar'])->whereNumber('usuario');
+        Route::delete('/me/solicitacoes/{usuario}/recusar', [MinhasTrocasController::class, 'desfazerRecusa'])->whereNumber('usuario');
         // Avaliações: avaliar um encontro concluído e ver as recebidas por alguém (só as já visíveis)
         Route::post('/agendamentos/{agendamento}/avaliacao', [AvaliacaoController::class, 'store'])->whereNumber('agendamento');
         Route::get('/usuarios/{usuario}/avaliacoes', [AvaliacaoController::class, 'index'])->whereNumber('usuario');
