@@ -1,0 +1,101 @@
+.foto-ampliada {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px 24px;
+  background: rgba(20, 10, 28, 0.88);
+  animation: foto-ampliada-entrar 0.18s ease;
+}
+
+.foto-ampliada-figura {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.foto-ampliada-figura img {
+  display: block;
+  max-width: min(1100px, 92vw);
+  max-height: calc(100vh - 120px);
+  border-radius: 12px;
+  object-fit: contain;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  animation: foto-ampliada-zoom 0.22s ease;
+}
+
+.foto-ampliada-figura figcaption {
+  max-width: min(700px, 92vw);
+  color: #f3ebfa;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.foto-ampliada-fechar {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.foto-ampliada-fechar:hover,
+.foto-ampliada-fechar:focus-visible {
+  background: rgba(255, 255, 255, 0.28);
+  outline: none;
+}
+
+/* botão que envolve uma foto clicável (lupa no cursor) */
+.foto-clicavel {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.foto-clicavel:focus-visible {
+  outline: 3px solid var(--roxo-claro);
+  outline-offset: 2px;
+}
+
+@keyframes foto-ampliada-entrar {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes foto-ampliada-zoom {
+  from {
+    transform: scale(0.96);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foto-ampliada,
+  .foto-ampliada-figura img {
+    animation: none;
+  }
+}

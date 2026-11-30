@@ -43,6 +43,32 @@ class PostagemInteracaoController extends Controller
         return $this->estadoCurtida($postagem, false);
     }
 
+    // GET /postagens/{postagem}/curtidas → quem curtiu (mais recentes primeiro), 20 por página.
+    // Só o autor vê a lista: curtir é sinal de interesse no serviço (possíveis clientes),
+    // então outras pessoas veem apenas o número de curtidas.
+    public function quemCurtiu(Request $request, Postagem $postagem): JsonResponse
+    {
+        $this->garantirVisivel($postagem);
+        abort_unless($postagem->usuario_id === $request->user()->id, 403, 'Só o autor da publicação vê quem curtiu.');
+
+        $pagina = $postagem->curtidas()->with('usuario')->latest()->latest('id')->paginate(20);
+
+        return response()->json([
+            'data' => collect($pagina->items())->map(fn (PostagemCurtida $curtida) => [
+                'id' => $curtida->usuario->id,
+                'name' => $curtida->usuario->name,
+                'profession' => $curtida->usuario->profession,
+                'avatar_url' => $curtida->usuario->avatar_url,
+                'curtiu_em' => $curtida->created_at,
+            ]),
+            'meta' => [
+                'total' => $pagina->total(),
+                'pagina' => $pagina->currentPage(),
+                'tem_mais' => $pagina->hasMorePages(),
+            ],
+        ]);
+    }
+
     private function estadoCurtida(Postagem $postagem, bool $curtido): JsonResponse
     {
         return response()->json(['data' => [
