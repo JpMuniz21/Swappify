@@ -8,7 +8,7 @@
 .settings-header {
     min-height: 76px;
     padding: 0 7%;
-    background: #563668;
+    background: var(--roxo-escuro);
     border-bottom: 1px solid #e8e3ef;
     display: flex;
     align-items: center;
@@ -17,7 +17,7 @@
 }
 
 .settings-logo {
-    color: #3f2650;
+    color: var(--roxo-escuro);
     font-size: 1.65rem;
     font-weight: 800;
     text-decoration: none;
@@ -115,7 +115,7 @@
 
 .settings-menu-item.ativo {
     background: #e8d9f2;
-    color: #3f2650;
+    color: var(--roxo-escuro);
     font-weight: 700;
 }
 
@@ -170,7 +170,7 @@
     height: 48px;
     border-radius: 14px;
     background: #ede3f5;
-    color: #3f2650;
+    color: var(--roxo-escuro);
     font-size: 1.5rem;
 }
 
@@ -283,7 +283,7 @@
     padding: 0 20px;
     border: none;
     border-radius: 11px;
-    background: #3f2650;
+    background: var(--roxo-escuro);
     color: #fff;
     font: inherit;
     font-size: 0.85rem;
@@ -314,7 +314,7 @@
     height: 48px;
     border-radius: 50%;
     background: #dbcaec;
-    color: #3f2650;
+    color: var(--roxo-escuro);
     font-weight: 800;
 }
 

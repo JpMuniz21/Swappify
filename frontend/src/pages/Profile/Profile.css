@@ -122,8 +122,8 @@
 
 .perfil-btn-editar-perfil:hover {
   background-color: #f7f4fb;
-  border-color: var(--roxo-claro, #b884d6);
-  color: var(--roxo-escuro, #3f2650);
+  border-color: var(--roxo-claro);
+  color: var(--roxo-escuro);
 }
 
 /* coluna direita: metricas e sobre mim */
@@ -218,7 +218,7 @@
 .perfil-sobre-alterar-btn {
   background: rgba(63, 38, 80, 0.08);
   border: 1px solid rgba(63, 38, 80, 0.2);
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 4px 14px;
@@ -292,7 +292,7 @@
 }
 
 .perfil-sobre-btn-salvar {
-  background-color: #3f2650;
+  background-color: var(--roxo-escuro);
   border: none;
   color: #ffffff;
   font-size: 0.775rem;
@@ -347,7 +347,7 @@
 }
 
 .perfil-oferecimento-ver-tudo:hover {
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
   background-color: #f1ecf6;
   text-decoration: underline;
 }
@@ -374,11 +374,11 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 2px solid #3f2650;
+  border: 2px solid var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   background: transparent;
   cursor: pointer;
   margin-bottom: 12px;
@@ -516,7 +516,7 @@
 .modal-input:focus,
 .modal-textarea:focus,
 .modal-select:focus {
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
   box-shadow: 0 0 0 3px rgba(184, 132, 214, 0.2);
 }
 
@@ -527,7 +527,7 @@
 }
 
 .modal-btn-submit {
-  background-color: var(--roxo-escuro, #3f2650);
+  background-color: var(--roxo-escuro);
   color: #ffffff;
   border: none;
   padding: 10px 22px;
@@ -593,7 +593,7 @@
 }
 
 .perfil-portfolio-ver-tudo:hover {
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
   text-decoration: underline;
 }
 
@@ -780,7 +780,7 @@
   border: none;
   border-radius: 50%;
   background-color: rgba(255, 255, 255, 0.92);
-  color: #3f2650;
+  color: var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1112,7 +1112,7 @@
 .disponibilidade-edit-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   background-color: #ede5f5;
   padding: 4px 12px;
   border-radius: 9999px;
@@ -1146,7 +1146,7 @@
 .perfil-disponibilidade-alterar-btn {
   background: transparent;
   border: none;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1172,7 +1172,7 @@
 }
 
 .disponibilidade-icone-wrapper {
-  color: #3f2650;
+  color: var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;

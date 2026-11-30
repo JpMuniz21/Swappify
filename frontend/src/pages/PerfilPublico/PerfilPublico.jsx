@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Modal from '../../components/Modal/Modal';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
@@ -104,6 +105,7 @@ export default function PerfilPublico() {
   return (
     <div className="perfil-pagina">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
+      <ComBarraLateral>
 
       <main className="perfil-main">
         <section className="perfil-card-container" aria-label={perfil ? `Perfil de ${perfil.name}` : 'Perfil'}>
@@ -232,6 +234,7 @@ export default function PerfilPublico() {
           <img src={fotoAberta.imagem_url} alt={fotoAberta.titulo} className="perfil-publico-foto-ampliada" />
         )}
       </Modal>
+      </ComBarraLateral>
     </div>
   );
 }

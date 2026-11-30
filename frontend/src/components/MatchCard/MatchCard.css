@@ -186,7 +186,7 @@
 .match-card-metrica-valor {
   font-size: 1.3rem;
   font-weight: 700;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   line-height: 1;
 }
 
@@ -233,7 +233,7 @@
 
 .match-card-servico-titulo {
   font-size: 0.95rem;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .match-card-servico-descricao {

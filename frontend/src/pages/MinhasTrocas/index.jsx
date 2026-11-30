@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
-import Sidebar from './components/Sidebar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import TrocasMetricas from './components/TrocasMetricas';
 import TrocasFiltros from './components/TrocasFiltros';
 import TrocaCard from './components/TrocaCard';
@@ -207,9 +207,8 @@ export default function MinhasTrocas() {
         onEditProfile={() => navigate('/perfil')}
       />
 
+      <ComBarraLateral usuario={usuarioLogado}>
       <div className="minhas-trocas-layout">
-        {/* 2. Sidebar Lateral */}
-        <Sidebar usuario={usuarioLogado} />
 
         {/* 3. Conteúdo Principal */}
         <main className="minhas-trocas-main" id="main-content">
@@ -447,6 +446,7 @@ export default function MinhasTrocas() {
           </div>
         </main>
       </div>
+      </ComBarraLateral>
 
       {/* Modal de Detalhes ou Avaliação */}
       {modalAtivo && (

@@ -1,19 +1,10 @@
+/* cores só do Chat (o roxo e a fonte do app ficam em styles/global.css) */
 :root {
-  --roxo-escuro: #563668;
   --roxo-medio: #8c5fa8;
   --lavanda: #dcd6f7;
   --cinza-balao: #d3d3d6;
   --cinza-entrada: #d3d3d6;
   --fundo-lateral: #ffffff;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: "Jost", "Segoe UI", sans-serif;
 }
 
 .pagina {
@@ -31,6 +22,12 @@ body {
   color: #fff;
   font-weight: 600;
   flex-shrink: 0;
+}
+
+/* a barra lateral do app envolve o chat: o conteúdo continua ocupando a altura toda */
+.pagina > .com-lateral > .com-lateral-conteudo {
+  display: flex;
+  flex-direction: column;
 }
 
 .chat {
@@ -205,4 +202,9 @@ input:focus-visible {
 
 .janela__topo-link:hover {
   text-decoration: underline;
+}
+
+/* estado vazio centralizado na janela de mensagens */
+.janela > .estado-vazio {
+  margin: auto;
 }
