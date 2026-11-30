@@ -256,3 +256,65 @@ input:focus-visible {
   line-height: 20px;
   text-align: center;
 }
+
+/* lista de conversas: duas linhas como no WhatsApp (nome + hora / prévia + contador) */
+.contato__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contato__hora {
+  flex-shrink: 0;
+  color: #8a8094;
+  font-size: 12px;
+}
+
+.contato__hora--nova {
+  color: #c93b2b;
+  font-weight: 700;
+}
+
+/* mensagens: separador de dia */
+.janela__dia {
+  align-self: center;
+  margin: 8px 0 4px;
+}
+
+.janela__dia span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #ece6f2;
+  color: #5c5567;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* só a primeira letra maiúscula ("Segunda-feira", "Hoje"), sem mexer em "de novembro" */
+.janela__dia span::first-letter {
+  text-transform: uppercase;
+}
+
+/* horário dentro do balão (canto de baixo, à direita) */
+.balao__hora {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  color: #7a7183;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.balao__visto {
+  letter-spacing: -3px;
+  padding-right: 3px;
+}
+
+.balao__visto--lida {
+  color: #4f8fd6;
+}
