@@ -1,125 +1,149 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ROTULOS_AGENDAMENTO, formatarDataHora } from '../trocas';
 import './TrocaModal.css';
 
-export default function TrocaModal({
-  tipo, // 'detalhes' | 'proposta' | 'historico' | 'avaliar'
-  troca,
-  onClose,
-  onConfirmarAvaliacao,
-}) {
-  const [nota, setNota] = useState(5);
-  const [comentario, setComentario] = useState('');
+// tipo:
+// - 'detalhes' / 'historico': o acordo e os encontros (agendamentos) da troca
+// - 'aceitar': escolher um serviço da pessoa para aceitar a solicitação
+export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, aceitando = false }) {
+  const servicos = troca?.servicosDoOutro ?? [];
+  const [escolhido, setEscolhido] = useState(servicos.length === 1 ? servicos[0].id : null);
+
+  useEffect(() => {
+    function aoTeclar(e) {
+      if (e.key === 'Escape' && !aceitando) onClose();
+    }
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [onClose, aceitando]);
 
   if (!troca) return null;
 
-  const { parceiro, voce, acordo, descricaoDetalhada, statusLabel, dataInicio, prazo } = troca;
+  const { parceiro, voce, acordo, statusLabel, dataInicio, dataConclusao, agendamentos = [] } = troca;
+  const primeiroNome = parceiro?.nome?.split(' ')[0] ?? '';
+
+  const titulo = {
+    aceitar: 'Aceitar troca',
+    historico: 'Histórico da troca',
+    detalhes: 'Detalhes da troca',
+  }[tipo];
 
   return (
-    <div className="troca-modal-overlay" role="dialog" aria-modal="true">
+    <div
+      className="troca-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="troca-modal-titulo"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !aceitando) onClose();
+      }}
+    >
       <div className="troca-modal-card">
         <header className="troca-modal-cabecalho">
           <div className="troca-modal-titulo-grupo">
-            <h2 className="troca-modal-titulo">
-              {tipo === 'proposta' && 'Proposta de Troca'}
-              {tipo === 'historico' && 'Histórico da Troca'}
-              {tipo === 'avaliar' && 'Avaliar Troca Concluída'}
-              {tipo === 'detalhes' && 'Detalhes da Troca'}
-            </h2>
+            <h2 className="troca-modal-titulo" id="troca-modal-titulo">{titulo}</h2>
             <span className="troca-modal-subtitulo">
-              Com {parceiro?.nome} • Status: {statusLabel}
+              Com {parceiro?.nome} • {statusLabel}
             </span>
           </div>
-          <button
-            type="button"
-            className="troca-modal-fechar"
-            onClick={onClose}
-            aria-label="Fechar modal"
-          >
+          <button type="button" className="troca-modal-fechar" onClick={onClose} aria-label="Fechar" disabled={aceitando}>
             ✕
           </button>
         </header>
 
         <div className="troca-modal-corpo">
-          {tipo === 'avaliar' ? (
-            <div className="troca-modal-avaliar">
-              <p className="troca-modal-avaliar-texto">
-                Como foi sua experiência de troca de serviços com <strong>{parceiro?.nome}</strong>?
+          {tipo === 'aceitar' ? (
+            <div className="troca-modal-detalhes">
+              <p className="troca-modal-descricao">
+                <strong>{parceiro?.nome}</strong> quer trocar pelo seu serviço <strong>{voce?.servico}</strong>.
+                {' '}Escolha o que você quer de {primeiroNome} em troca:
               </p>
 
-              <div className="troca-modal-estrelas" role="radiogroup" aria-label="Nota de avaliação">
-                {[1, 2, 3, 4, 5].map((estrela) => (
-                  <button
-                    key={estrela}
-                    type="button"
-                    className={`troca-modal-estrela-btn ${nota >= estrela ? 'troca-modal-estrela-btn--ativa' : ''}`}
-                    onClick={() => setNota(estrela)}
-                    aria-label={`${estrela} estrelas`}
-                  >
-                    ★
-                  </button>
-                ))}
-                <span className="troca-modal-nota-texto">{nota}.0 de 5.0</span>
-              </div>
-
-              <label className="troca-modal-label" htmlFor="comentario-avaliacao">
-                Deixe um depoimento ou feedback (opcional):
-                <textarea
-                  id="comentario-avaliacao"
-                  className="troca-modal-textarea"
-                  rows={4}
-                  placeholder="Excelente profissional, entregou tudo no prazo combinado e com ótima qualidade!"
-                  value={comentario}
-                  onChange={(e) => setComentario(e.target.value)}
-                />
-              </label>
+              {servicos.length ? (
+                <div className="troca-modal-opcoes" role="radiogroup" aria-label={`Serviços de ${primeiroNome}`}>
+                  {servicos.map((servico) => (
+                    <label
+                      key={servico.id}
+                      className={`troca-modal-opcao${escolhido === servico.id ? ' troca-modal-opcao--ativa' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="servico-em-troca"
+                        checked={escolhido === servico.id}
+                        onChange={() => setEscolhido(servico.id)}
+                      />
+                      <span>
+                        <strong>{servico.titulo}</strong>
+                        {servico.categoria && <small>{servico.categoria}</small>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="troca-modal-descricao">
+                  {primeiroNome} ainda não cadastrou nenhum serviço. Veja o perfil ou converse depois que {primeiroNome} adicionar um.
+                </p>
+              )}
             </div>
           ) : (
             <div className="troca-modal-detalhes">
               <div className="troca-modal-secao">
-                <span className="troca-modal-rotulo">Acordo Combinado:</span>
+                <span className="troca-modal-rotulo">Acordo:</span>
                 <p className="troca-modal-acordo">{acordo}</p>
-              </div>
-
-              <div className="troca-modal-secao">
-                <span className="troca-modal-rotulo">Descrição e Escopo:</span>
-                <p className="troca-modal-descricao">
-                  {descricaoDetalhada || 'Sem descrição adicional cadastrada.'}
-                </p>
               </div>
 
               <div className="troca-modal-grid-dados">
                 <div>
-                  <span className="troca-modal-rotulo">Serviço Ofertado por Você:</span>
+                  <span className="troca-modal-rotulo">Você oferece:</span>
                   <p className="troca-modal-valor">{voce?.servico}</p>
                 </div>
                 <div>
-                  <span className="troca-modal-rotulo">Serviço do Parceiro:</span>
+                  <span className="troca-modal-rotulo">{primeiroNome} oferece:</span>
                   <p className="troca-modal-valor">{parceiro?.servico}</p>
                 </div>
                 <div>
-                  <span className="troca-modal-rotulo">Início:</span>
-                  <p className="troca-modal-valor">{dataInicio || 'Não informado'}</p>
+                  <span className="troca-modal-rotulo">Match em:</span>
+                  <p className="troca-modal-valor">{dataInicio || '—'}</p>
                 </div>
                 <div>
-                  <span className="troca-modal-rotulo">Prazo Estimado:</span>
-                  <p className="troca-modal-valor">{prazo || 'A combinar'}</p>
+                  <span className="troca-modal-rotulo">{dataConclusao ? 'Concluída em:' : 'Local:'}</span>
+                  <p className="troca-modal-valor">{dataConclusao || parceiro?.localizacao || 'A combinar'}</p>
                 </div>
+              </div>
+
+              <div className="troca-modal-secao">
+                <span className="troca-modal-rotulo">Encontros agendados:</span>
+                {agendamentos.length ? (
+                  <ul className="troca-modal-encontros">
+                    {agendamentos.map((agendamento) => (
+                      <li key={agendamento.id}>
+                        <span>{formatarDataHora(agendamento.inicio)}</span>
+                        <span className={`troca-modal-encontro-status troca-modal-encontro-status--${agendamento.status}`}>
+                          {ROTULOS_AGENDAMENTO[agendamento.status] ?? agendamento.status}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="troca-modal-descricao">Nenhum horário marcado ainda. Combine pelo chat e agende em Agendamentos.</p>
+                )}
               </div>
             </div>
           )}
         </div>
 
         <footer className="troca-modal-rodape">
-          <button type="button" className="troca-modal-btn-voltar" onClick={onClose}>
-            {tipo === 'avaliar' ? 'Cancelar' : 'Fechar'}
+          <button type="button" className="troca-modal-btn-voltar" onClick={onClose} disabled={aceitando}>
+            {tipo === 'aceitar' ? 'Voltar' : 'Fechar'}
           </button>
-          {tipo === 'avaliar' && (
+          {tipo === 'aceitar' && servicos.length > 0 && (
             <button
               type="button"
               className="troca-modal-btn-confirmar"
-              onClick={() => onConfirmarAvaliacao && onConfirmarAvaliacao(troca, nota, comentario)}
+              disabled={!escolhido || aceitando}
+              onClick={() => onConfirmarAceite?.(troca, escolhido)}
             >
-              Enviar Avaliação
+              {aceitando ? 'Aceitando…' : 'Aceitar troca'}
             </button>
           )}
         </footer>
@@ -127,4 +151,3 @@ export default function TrocaModal({
     </div>
   );
 }
-
