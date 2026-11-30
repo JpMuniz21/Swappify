@@ -464,3 +464,21 @@ input:focus-visible {
     animation: none;
   }
 }
+
+/* ícones do menu do "+" e da prévia (no lugar dos emojis) */
+.entrada__menu-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+}
+
+.contato__previa-icone {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
