@@ -17,7 +17,7 @@
     margin: 0;
     font: 500 1.2rem 'Jost', sans-serif;
     text-align: center;
-    color: var(--roxo-escuro, #3f2650);
+    color: var(--roxo-escuro);
 }
 
 .cal-titulo::first-letter {
@@ -29,7 +29,7 @@
     border: 1px solid #e3d9ec;
     border-radius: 999px;
     background: #fff;
-    color: var(--roxo-escuro, #3f2650);
+    color: var(--roxo-escuro);
     cursor: pointer;
 }
 
@@ -42,7 +42,7 @@
 
 .cal-hoje {
     padding: 7px 14px;
-    font: 500 0.8rem 'Montserrat', sans-serif;
+    font: 500 0.8rem 'Jost', 'Segoe UI', sans-serif;
 }
 
 .cal-seta:hover,
@@ -58,7 +58,7 @@
 
 .cal-semana {
     padding-bottom: 6px;
-    font: 500 0.7rem 'Montserrat', sans-serif;
+    font: 500 0.7rem 'Jost', 'Segoe UI', sans-serif;
     text-align: center;
     text-transform: uppercase;
     color: #7d7189;
@@ -75,8 +75,8 @@
     border: 1px solid transparent;
     border-radius: 12px;
     background: #faf7fd;
-    color: var(--roxo-escuro, #3f2650);
-    font: 500 0.9rem 'Montserrat', sans-serif;
+    color: var(--roxo-escuro);
+    font: 500 0.9rem 'Jost', 'Segoe UI', sans-serif;
     cursor: pointer;
 }
 

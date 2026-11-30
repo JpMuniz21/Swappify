@@ -53,7 +53,7 @@
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
 }
 
 .modal-close-btn {
@@ -72,7 +72,7 @@
 
 .modal-close-btn:hover {
   background-color: #f3edf8;
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
 }
 
 .modal-body {

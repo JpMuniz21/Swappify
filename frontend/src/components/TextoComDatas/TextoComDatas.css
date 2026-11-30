@@ -1,5 +1,5 @@
 .texto-data {
-  color: var(--roxo-escuro, #563668);
+  color: var(--roxo-escuro, var(--roxo-escuro));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;

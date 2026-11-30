@@ -74,7 +74,7 @@
 
 .troca-modal-fechar:hover {
   background: #f4ecfb;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .troca-modal-corpo {
@@ -146,7 +146,7 @@
 
 .troca-modal-avaliar-texto {
   font-size: 0.95rem;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   margin: 0;
   line-height: 1.4;
 }
@@ -190,7 +190,7 @@
   gap: 6px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .troca-modal-textarea {
@@ -206,7 +206,7 @@
 }
 
 .troca-modal-textarea:focus {
-  border-color: #6b35a8;
+  border-color: var(--roxo-escuro);
 }
 
 /* Rodapé */
@@ -241,7 +241,7 @@
   padding: 8px 20px;
   border-radius: 9999px;
   border: none;
-  background: #6b35a8;
+  background: var(--roxo-escuro);
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 600;
@@ -251,6 +251,6 @@
 }
 
 .troca-modal-btn-confirmar:hover {
-  background: #5a2b8e;
+  background: var(--roxo-escuro-forte);
 }
 
