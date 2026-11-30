@@ -17,6 +17,8 @@ Route::get('/categorias', fn () => response()->json([
 ]));
 
 Route::apiResource('servicos', ServicoController::class)->only(['index', 'show']);
+// antes do apiResource: senão "cidades" seria lido como o id de uma postagem
+Route::get('/postagens/cidades', [PostagemController::class, 'cidades']);
 Route::apiResource('postagens', PostagemController::class)
     ->parameters(['postagens' => 'postagem'])
     ->only(['index', 'show']);

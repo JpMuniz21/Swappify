@@ -14,6 +14,7 @@ class Postagem extends Model
 
     protected $fillable = [
         'titulo',
+        'categoria',
         'conteudo',
         'url_anexo',
         'status',

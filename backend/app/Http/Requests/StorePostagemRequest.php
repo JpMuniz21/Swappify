@@ -15,6 +15,7 @@ class StorePostagemRequest extends FormRequest
     {
         return [
             'titulo' => ['required', 'string', 'max:120'],
+            'categoria' => ['nullable', 'string', 'max:60'], // catálogo de serviços (lista no frontend)
             'conteudo' => ['required', 'string', 'max:5000'],
             'url_anexo' => ['nullable', 'url', 'max:2048'],
             'anexo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
