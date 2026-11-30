@@ -91,12 +91,32 @@
 }
 
 .navbar-search-icon {
-  position: absolute;
-  right: 14px;
   width: 18px;
   height: 18px;
   color: #7a7585;
-  pointer-events: none;
+}
+
+.navbar-search-button {
+  position: absolute;
+  right: 7px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.navbar-search-button:hover,
+.navbar-search-button:focus-visible {
+  background: #f0ebf5;
+}
+
+.navbar-search-button:focus-visible {
+  outline: 2px solid var(--roxo-claro);
+  outline-offset: 1px;
 }
 
 .navbar-actions {

@@ -53,6 +53,24 @@ class PostagemFiltrosTest extends TestCase
         $this->getJson('/api/postagens?cidade=Fortaleza')->assertJsonPath('data.0.usuario.cidade', 'Fortaleza');
     }
 
+    public function test_search_finds_posts_by_text_category_or_author(): void
+    {
+        $manicure = $this->autor('Fortaleza');
+        $manicure->update(['name' => 'Juliana Ferreira', 'profession' => 'Manicure e nail designer']);
+        $encontrada = $this->postar($manicure, 'Beleza & Estética', [
+            'titulo' => 'Unhas em gel',
+            'conteudo' => 'Faço manicure e nail art em troca de um corte.',
+        ]);
+        $this->postar($this->autor('Recife'), 'Culinária', [
+            'titulo' => 'Bolos caseiros',
+            'conteudo' => 'Troco por fotografia.',
+        ]);
+
+        $this->assertSame([$encontrada->id], $this->idsDe('/api/postagens?busca=MANICURE'));
+        $this->assertSame([$encontrada->id], $this->idsDe('/api/postagens?busca=juliana'));
+        $this->assertSame([$encontrada->id], $this->idsDe('/api/postagens?busca=beleza'));
+    }
+
     public function test_filters_by_service_type_and_both_matches_either(): void
     {
         $presencial = $this->postar($this->autor('Fortaleza', 'Presencial'), 'Pet');
