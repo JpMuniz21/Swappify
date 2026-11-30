@@ -9,7 +9,8 @@ import TrocasEmpty from './components/TrocasEmpty';
 import TrocaModal from './components/TrocaModal';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import { FILTROS_TROCAS, paraCard } from './trocas';
-import { listarMinhasTrocas, favoritarServico } from '../../services/matchService';
+import { listarMinhasTrocas, favoritarServico, recusarSolicitacao, desfazerRecusa } from '../../services/matchService';
+import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import { logout } from '../../services/authService';
 import { avaliarEncontro } from '../../services/avaliacaoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
@@ -42,6 +43,8 @@ export default function MinhasTrocas() {
   const [ordenacao, setOrdenacao] = useState('recentes');
   const [dropdownAberto, setDropdownAberto] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [recusando, setRecusando] = useState(null); // troca a confirmar a recusa
+  const [desfazer, setDesfazer] = useState(null); // { id, nome } da última recusa, para o "Desfazer"
   const [modalAtivo, setModalAtivo] = useState(null);
 
   // links das notificações: ?filtro=solicitacoes abre a aba; ?avaliar=<id da troca> abre a avaliação.
@@ -231,6 +234,35 @@ export default function MinhasTrocas() {
     }
   }
 
+  async function confirmarRecusa() {
+    const troca = recusando;
+    setRecusando(null);
+    try {
+      await recusarSolicitacao(troca.parceiro.id);
+      setAviso(`Solicitação de ${troca.parceiro.nome} recusada.`);
+      setDesfazer({ id: troca.parceiro.id, nome: troca.parceiro.nome });
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setAviso('Não foi possível recusar agora. Tente novamente.');
+    }
+  }
+
+  async function desfazerUltimaRecusa() {
+    const alvo = desfazer;
+    setDesfazer(null);
+    try {
+      await desfazerRecusa(alvo.id);
+      setAviso(`A solicitação de ${alvo.nome} voltou para a sua lista.`);
+      setRecarregar((n) => n + 1);
+    } catch {
+      setAviso('Não foi possível desfazer agora. Tente novamente.');
+    }
+  }
+
   async function sair() {
     try {
       await logout();
@@ -317,10 +349,15 @@ export default function MinhasTrocas() {
                   </svg>
                   {aviso}
                 </span>
+                {desfazer && (
+                  <button type="button" className="minhas-trocas-aviso-desfazer" onClick={desfazerUltimaRecusa}>
+                    Desfazer
+                  </button>
+                )}
                 <button
                   type="button"
                   className="minhas-trocas-aviso-fechar"
-                  onClick={() => setAviso('')}
+                  onClick={() => { setAviso(''); setDesfazer(null); }}
                   aria-label="Fechar notificação"
                 >
                   ✕
@@ -478,6 +515,7 @@ export default function MinhasTrocas() {
                     onAgendar={handleAgendar}
                     onAceitar={handleAceitar}
                     onVerPerfil={handleVerPerfil}
+                    onRecusar={setRecusando}
                     onAvaliar={handleAvaliar}
                   />
                 ))}
@@ -498,6 +536,17 @@ export default function MinhasTrocas() {
         </main>
       </div>
       </ComBarraLateral>
+
+      {recusando && (
+        <ConfirmarAcao
+          titulo={`Recusar a solicitação de ${recusando.parceiro?.nome}?`}
+          mensagem={`Ela some da sua lista e das notificações. ${recusando.parceiro?.nome?.split(' ')[0]} não é avisada. Se mudar de ideia, dá para desfazer logo em seguida.`}
+          rotuloConfirmar="Recusar"
+          perigo
+          onConfirmar={confirmarRecusa}
+          onCancelar={() => setRecusando(null)}
+        />
+      )}
 
       {/* Modal de Detalhes ou Avaliação */}
       {modalAtivo && (

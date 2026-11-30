@@ -16,7 +16,7 @@ const IconePerfil = () => (
 
 // Ações de cada status (dados reais):
 // - em andamento: conversar, ver detalhes, agendar (a troca é concluída pelo agendamento)
-// - aguardando você: ver perfil e aceitar (escolhendo um serviço da pessoa)
+// - aguardando você: ver perfil, aceitar (escolhendo um serviço da pessoa) ou recusar
 // - concluída: conversar, ver histórico de encontros e avaliar (até 14 dias depois do encontro)
 // - cancelada: ver perfil
 export default function TrocaCard({
@@ -26,6 +26,7 @@ export default function TrocaCard({
   onAgendar,
   onAceitar,
   onVerPerfil,
+  onRecusar,
   onAvaliar,
 }) {
   const {
@@ -145,6 +146,13 @@ export default function TrocaCard({
               <polyline points="20 6 9 17 4 12" />
             </svg>
             Aceitar troca
+          </button>
+          <button type="button" className="troca-btn troca-btn--recusar" onClick={() => onRecusar?.(troca)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            Recusar
           </button>
         </div>
       );
