@@ -1,0 +1,88 @@
+.quem-curtiu-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+}
+
+.quem-curtiu-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  color: #382b43;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.quem-curtiu-pessoa:hover,
+.quem-curtiu-pessoa:focus-visible {
+  background: #f5effc;
+  outline: none;
+}
+
+.quem-curtiu-pessoa img {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.quem-curtiu-pessoa span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quem-curtiu-pessoa strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quem-curtiu-pessoa small {
+  margin-top: 2px;
+  color: #7a7183;
+  font-size: 0.8rem;
+}
+
+.quem-curtiu-vazio {
+  margin: 8px 0;
+  color: #6e6673;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.quem-curtiu-mais {
+  display: block;
+  margin: 10px auto 0;
+  padding: 8px 18px;
+  border: 1px solid #e3d6ee;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quem-curtiu-mais:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* o número de curtidas vira um link para ver quem curtiu */
+.feed-post-contadores .feed-post-ver-curtidas {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

@@ -51,3 +51,7 @@ export const descurtirPostagem = async (id) => (await requisitar(`/postagens/${i
 export const listarComentarios = async (id) => (await requisitar(`/postagens/${id}/comentarios`))?.data ?? [];
 export const comentarPostagem = (id, conteudo) => requisitar(`/postagens/${id}/comentarios`, "POST", { conteudo });
 export const excluirComentario = (id) => requisitar(`/comentarios/${id}`, "DELETE");
+
+// Quem curtiu uma postagem (mais recentes primeiro), 20 por página.
+// { data: [{ id, name, profession, avatar_url, curtiu_em }], meta: { total, pagina, tem_mais } }
+export const listarQuemCurtiu = (id, pagina = 1) => requisitar(`/postagens/${id}/curtidas?page=${pagina}`);

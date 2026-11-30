@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { listarComentarios, comentarPostagem, excluirComentario } from '../../services/postagemService';
+import FotoAmpliada from '../FotoAmpliada/FotoAmpliada';
+import QuemCurtiu from './QuemCurtiu';
 import './FeedPost.css';
 
 function Icone({ tipo, preenchido = false }) {
@@ -30,6 +32,8 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
   const ehMeu = usuario?.id != null && post.usuarioId === usuario.id;
 
   const [menuAberto, setMenuAberto] = useState(false);
+  const [fotoAberta, setFotoAberta] = useState(false);
+  const [quemCurtiuAberto, setQuemCurtiuAberto] = useState(false);
   const menuRef = useRef(null);
 
   const [comentariosAbertos, setComentariosAbertos] = useState(false);
@@ -157,11 +161,33 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
         {post.texto}
         {post.tags && <><br /><span className="feed-post-tags">{post.tags}</span></>}
       </p>
-      {post.imagem && <img className="feed-post-image" src={post.imagem} alt="Mídia da publicação" />}
+      {post.imagem && (
+        <button type="button" className="foto-clicavel" onClick={() => setFotoAberta(true)} aria-label="Ampliar imagem da publicação">
+          <img className="feed-post-image" src={post.imagem} alt="Mídia da publicação" />
+        </button>
+      )}
+      {fotoAberta && (
+        <FotoAmpliada src={post.imagem} alt="Mídia da publicação" legenda={post.nome} onClose={() => setFotoAberta(false)} />
+      )}
+      {quemCurtiuAberto && (
+        <QuemCurtiu
+          postagemId={post.id}
+          meuId={usuario?.id}
+          onClose={() => setQuemCurtiuAberto(false)}
+          onSessaoExpirada={onSessaoExpirada}
+        />
+      )}
       {post.video && <video className="feed-post-image" src={post.video} controls />}
 
       <div className="feed-post-contadores">
-        <span>{plural(post.curtidas, 'Curtida', 'Curtidas')}</span>
+        {/* só o autor vê quem curtiu; para os outros, só o número */}
+        {ehMeu && post.curtidas > 0 ? (
+          <button type="button" className="feed-post-ver-curtidas" onClick={() => setQuemCurtiuAberto(true)}>
+            {plural(post.curtidas, 'Curtida', 'Curtidas')}
+          </button>
+        ) : (
+          <span>{plural(post.curtidas, 'Curtida', 'Curtidas')}</span>
+        )}
         <button type="button" onClick={abrirComentarios}>
           {plural(post.comentarios, 'Comentário', 'Comentários')}
         </button>

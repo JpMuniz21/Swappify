@@ -31,6 +31,7 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::get('/me/curtidas', [PostagemInteracaoController::class, 'minhasCurtidas']);
         Route::post('/postagens/{postagem}/curtida', [PostagemInteracaoController::class, 'curtir']);
         Route::delete('/postagens/{postagem}/curtida', [PostagemInteracaoController::class, 'descurtir']);
+        Route::get('/postagens/{postagem}/curtidas', [PostagemInteracaoController::class, 'quemCurtiu']); // quem curtiu (só o autor)
         Route::get('/postagens/{postagem}/comentarios', [PostagemInteracaoController::class, 'comentarios']);
         Route::post('/postagens/{postagem}/comentarios', [PostagemInteracaoController::class, 'comentar']);
         Route::delete('/comentarios/{comentario}', [PostagemInteracaoController::class, 'excluirComentario']);

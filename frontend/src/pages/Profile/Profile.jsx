@@ -12,6 +12,7 @@ import {
 } from '../../services/servicoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { adicionarFotoPortfolio, editarFotoPortfolio, removerFotoPortfolio } from '../../services/portfolioService';
+import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import './Profile.css';
 
 // dados iniciais do perfil
@@ -210,6 +211,8 @@ export default function Profile() {
 
   // foto de perfil
   const inputFotoRef = useRef(null);
+  const [avatarAmpliado, setAvatarAmpliado] = useState(false);
+  const temFotoPropria = Boolean(usuario.avatar_url) && usuario.avatar_url !== avatarPadrao;
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erroFoto, setErroFoto] = useState('');
 
@@ -724,22 +727,48 @@ export default function Profile() {
             <div className="perfil-usuario-col">
               <div className="perfil-avatar-wrapper">
                 {usuario.isNovo && <span className="perfil-badge-novo">Novo</span>}
+                {/* com foto: clicar amplia (a câmera troca); sem foto: clicar já escolhe uma */}
                 <button
                   type="button"
-                  className="perfil-avatar-botao"
-                  onClick={() => inputFotoRef.current?.click()}
+                  className={`perfil-avatar-botao${temFotoPropria ? ' perfil-avatar-botao--ampliar' : ''}`}
+                  onClick={() => (temFotoPropria ? setAvatarAmpliado(true) : inputFotoRef.current?.click())}
                   disabled={enviandoFoto}
-                  aria-label="Alterar foto de perfil"
+                  aria-label={temFotoPropria ? 'Ampliar foto de perfil' : 'Adicionar foto de perfil'}
                 >
                   <img
                     src={usuario.avatar_url || avatarPadrao}
                     alt={`Foto de ${usuario.name}`}
                     className="perfil-avatar-foto"
                   />
-                  <span className="perfil-avatar-trocar">
-                    {enviandoFoto ? 'Enviando...' : 'Alterar foto'}
-                  </span>
+                  {(!temFotoPropria || enviandoFoto) && (
+                    <span className="perfil-avatar-trocar">
+                      {enviandoFoto ? 'Enviando...' : 'Adicionar foto'}
+                    </span>
+                  )}
                 </button>
+                {temFotoPropria && (
+                  <button
+                    type="button"
+                    className="perfil-avatar-camera"
+                    onClick={() => inputFotoRef.current?.click()}
+                    disabled={enviandoFoto}
+                    aria-label="Trocar foto de perfil"
+                    title="Trocar foto"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </button>
+                )}
+                {avatarAmpliado && (
+                  <FotoAmpliada
+                    src={usuario.avatar_url}
+                    alt={`Foto de ${usuario.name}`}
+                    legenda={usuario.name}
+                    onClose={() => setAvatarAmpliado(false)}
+                  />
+                )}
                 <input
                   ref={inputFotoRef}
                   type="file"
