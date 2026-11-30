@@ -131,11 +131,15 @@
 .balao--minha {
   align-self: flex-end;
   border-bottom-right-radius: 4px;
+  background: #e8ddf3;
+  color: #382845;
 }
 
 .balao--outro {
   align-self: flex-start;
   border-bottom-left-radius: 4px;
+  background: #ececef;
+  color: #39353d;
 }
 
 .janela__entrada {
