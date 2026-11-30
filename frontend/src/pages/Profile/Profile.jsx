@@ -12,6 +12,8 @@ import {
 } from '../../services/servicoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { adicionarFotoPortfolio, editarFotoPortfolio, removerFotoPortfolio } from '../../services/portfolioService';
+import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import Estrelas from '../../components/Avaliacoes/Estrelas';
 import './Profile.css';
 
 // dados iniciais do perfil
@@ -20,10 +22,7 @@ const DADOS_INICIAIS_FIGMA = {
   profession: 'Empreendedor',
   location: 'Santa Cantarina',
   bio: '', // texto inicial vazio
-  rating: '0.0',
-  totalRatings: 0,
   trocasRealizadas: 0,
-  taxaConclusao: '0%',
   isNovo: true,
   avatar_url: avatarPadrao,
 };
@@ -184,8 +183,8 @@ export default function Profile() {
   const [enviandoPortfolio, setEnviandoPortfolio] = useState(false);
   const [erroPortfolio, setErroPortfolio] = useState('');
 
-  // avaliacoes
-  const [modalAvaliacoesAberto, setModalAvaliacoesAberto] = useState(false);
+  // resumo das avaliações recebidas ({ media, total }), vindo da seção de avaliações
+  const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
 
   // disponibilidade e modo de edicao
   const [disponibilidadePreenchida, setDisponibilidadePreenchida] = useState(false);
@@ -755,19 +754,14 @@ export default function Profile() {
                 {[usuario.profession, usuario.location].filter(Boolean).join(' | ')}
               </p>
 
-              {/* estrelas de avaliacao */}
-              <div className="perfil-avaliacao-estrelas" aria-label={`Avaliação: ${usuario.rating} estrelas`}>
-                {[1, 2, 3, 4, 5].map((estrela) => (
-                  <svg
-                    key={estrela}
-                    className="perfil-estrela-icone"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
-                ))}
-                <span className="perfil-nota-texto">{usuario.rating}</span>
+              {/* estrelas de avaliacao (média das avaliações recebidas) */}
+              <div className="perfil-avaliacao-estrelas">
+                <Estrelas nota={resumoAvaliacoes?.media ?? 0} tamanho={18} />
+                <span className="perfil-nota-texto">
+                  {resumoAvaliacoes?.total
+                    ? resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
+                    : 'Sem avaliações'}
+                </span>
               </div>
 
               <button
@@ -790,10 +784,14 @@ export default function Profile() {
                 <div className="perfil-metrica-item">
                   <div className="perfil-metrica-valor-wrapper">
                     <span className="perfil-metrica-estrela-amarela" aria-hidden="true">★</span>
-                    <span className="perfil-metrica-valor">{usuario.rating}</span>
+                    <span className="perfil-metrica-valor">
+                      {resumoAvaliacoes?.total
+                        ? resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
+                        : '–'}
+                    </span>
                   </div>
                   <span className="perfil-metrica-rotulo">
-                    ({usuario.totalRatings} avaliações)
+                    ({resumoAvaliacoes?.total ?? 0} {resumoAvaliacoes?.total === 1 ? 'avaliação' : 'avaliações'})
                   </span>
                 </div>
 
@@ -803,7 +801,8 @@ export default function Profile() {
                 </div>
 
                 <div className="perfil-metrica-item">
-                  <span className="perfil-metrica-valor">{usuario.taxaConclusao}</span>
+                  {/* dos encontros que terminaram, % concluídos (– enquanto não houver nenhum) */}
+                  <span className="perfil-metrica-valor">{usuario.taxa_conclusao != null ? `${usuario.taxa_conclusao}%` : '–'}</span>
                   <span className="perfil-metrica-rotulo">Taxa de conclusão</span>
                 </div>
               </div>
@@ -1205,25 +1204,8 @@ export default function Profile() {
             )}
           </section>
 
-          {/* secao avaliacoes */}
-          <section className="perfil-avaliacoes-secao" aria-label="Avaliações">
-            <div className="perfil-avaliacoes-header">
-              <h2 className="perfil-avaliacoes-titulo">Avaliações</h2>
-              <button
-                type="button"
-                className="perfil-portfolio-ver-tudo"
-                onClick={() => setModalAvaliacoesAberto(true)}
-              >
-                Ver tudo
-              </button>
-            </div>
-
-            <div className="perfil-avaliacoes-card">
-              <p className="perfil-avaliacoes-vazio-texto">
-                Nenhuma avaliação no momento
-              </p>
-            </div>
-          </section>
+          {/* secao avaliacoes (estilo loja online: média, barras por nota e comentários) */}
+          <AvaliacoesPerfil usuarioId={usuario.id} proprio onResumo={setResumoAvaliacoes} />
 
           {/* secao disponibilidade */}
           <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
@@ -1943,22 +1925,6 @@ export default function Profile() {
         />
       )}
 
-      {/* modal de avaliacoes */}
-      <Modal
-        isOpen={modalAvaliacoesAberto}
-        onClose={() => setModalAvaliacoesAberto(false)}
-        title="Avaliações dos Usuários"
-      >
-        <div className="modal-body" style={{ textAlign: 'center', padding: '30px 16px' }}>
-          <div style={{ fontSize: '2.5rem', color: '#dedae5', marginBottom: '12px' }}>★</div>
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: '#2c2336' }}>
-            Nenhuma avaliação no momento
-          </h3>
-          <p style={{ margin: 0, fontSize: '0.875rem', color: '#726c7c' }}>
-            Quando você realizar trocas de serviços com outros usuários, os feedbacks e notas aparecerão aqui.
-          </p>
-        </div>
-      </Modal>
       </ComBarraLateral>
     </div>
   );

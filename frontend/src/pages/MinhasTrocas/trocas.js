@@ -80,6 +80,9 @@ export function paraCard(api) {
       ? `${nome} se interessou por: ${juntar(meus)}. Para aceitar, escolha um serviço de ${nome.split(' ')[0]} que você quer em troca.`
       : `${juntar(meus) || 'Seu serviço'} em troca de ${juntar(doOutro) || 'serviço do parceiro'}`,
     agendamentos: api.agendamentos ?? [],
+    // encontro concluído que ainda posso avaliar ({ agendamento_id, prazo }) e se já avaliei algum
+    avaliacaoPendente: api.avaliacao?.pendente ?? null,
+    avaliacaoEnviada: Boolean(api.avaliacao?.enviada),
     servicosDoOutro: api.servicos_do_outro ?? [],
     dataOrdenacao: api.data_inicio ? new Date(api.data_inicio).getTime() : 0,
   };

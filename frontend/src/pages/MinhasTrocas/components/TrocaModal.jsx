@@ -5,17 +5,34 @@ import './TrocaModal.css';
 // tipo:
 // - 'detalhes' / 'historico': o acordo e os encontros (agendamentos) da troca
 // - 'aceitar': escolher um serviço da pessoa para aceitar a solicitação
-export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, aceitando = false }) {
+// - 'avaliar': nota de 1 a 5 e comentário (obrigatório para 1 e 2); não dá para editar depois
+const ROTULOS_NOTA = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 'Boa', 5: 'Excelente' };
+
+export default function TrocaModal({
+  tipo,
+  troca,
+  onClose,
+  onConfirmarAceite,
+  aceitando = false,
+  onConfirmarAvaliacao,
+  avaliando = false,
+  erroAvaliacao = '',
+}) {
   const servicos = troca?.servicosDoOutro ?? [];
   const [escolhido, setEscolhido] = useState(servicos.length === 1 ? servicos[0].id : null);
+  const [nota, setNota] = useState(0);
+  const [comentario, setComentario] = useState('');
+  const ocupado = aceitando || avaliando;
+  const comentarioObrigatorio = nota > 0 && nota <= 2;
+  const podeEnviarAvaliacao = nota > 0 && (!comentarioObrigatorio || comentario.trim().length > 0);
 
   useEffect(() => {
     function aoTeclar(e) {
-      if (e.key === 'Escape' && !aceitando) onClose();
+      if (e.key === 'Escape' && !ocupado) onClose();
     }
     document.addEventListener('keydown', aoTeclar);
     return () => document.removeEventListener('keydown', aoTeclar);
-  }, [onClose, aceitando]);
+  }, [onClose, ocupado]);
 
   if (!troca) return null;
 
@@ -24,6 +41,7 @@ export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, ac
 
   const titulo = {
     aceitar: 'Aceitar troca',
+    avaliar: 'Avaliar troca',
     historico: 'Histórico da troca',
     detalhes: 'Detalhes da troca',
   }[tipo];
@@ -35,7 +53,7 @@ export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, ac
       aria-modal="true"
       aria-labelledby="troca-modal-titulo"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !aceitando) onClose();
+        if (e.target === e.currentTarget && !ocupado) onClose();
       }}
     >
       <div className="troca-modal-card">
@@ -46,13 +64,54 @@ export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, ac
               Com {parceiro?.nome} • {statusLabel}
             </span>
           </div>
-          <button type="button" className="troca-modal-fechar" onClick={onClose} aria-label="Fechar" disabled={aceitando}>
+          <button type="button" className="troca-modal-fechar" onClick={onClose} aria-label="Fechar" disabled={ocupado}>
             ✕
           </button>
         </header>
 
         <div className="troca-modal-corpo">
-          {tipo === 'aceitar' ? (
+          {tipo === 'avaliar' ? (
+            <div className="troca-modal-avaliar">
+              <p className="troca-modal-avaliar-texto">
+                Como foi a troca com <strong>{parceiro?.nome}</strong>?
+              </p>
+
+              <div className="troca-modal-estrelas" role="radiogroup" aria-label="Nota">
+                {[1, 2, 3, 4, 5].map((estrela) => (
+                  <button
+                    key={estrela}
+                    type="button"
+                    role="radio"
+                    aria-checked={nota === estrela}
+                    className={`troca-modal-estrela-btn ${nota >= estrela ? 'troca-modal-estrela-btn--ativa' : ''}`}
+                    onClick={() => setNota(estrela)}
+                    aria-label={`${estrela} ${estrela === 1 ? 'estrela' : 'estrelas'}: ${ROTULOS_NOTA[estrela]}`}
+                  >
+                    ★
+                  </button>
+                ))}
+                <span className="troca-modal-nota-texto">{nota ? ROTULOS_NOTA[nota] : 'Escolha uma nota'}</span>
+              </div>
+
+              <label className="troca-modal-label" htmlFor="comentario-avaliacao">
+                {comentarioObrigatorio ? 'Conte o que aconteceu (obrigatório para notas baixas):' : 'Comentário (opcional):'}
+                <textarea
+                  id="comentario-avaliacao"
+                  className="troca-modal-textarea"
+                  rows={4}
+                  maxLength={500}
+                  placeholder="Como foi o atendimento, a pontualidade e o resultado do serviço?"
+                  value={comentario}
+                  onChange={(e) => setComentario(e.target.value)}
+                />
+              </label>
+              <p className="troca-modal-ajuda">
+                {comentario.length}/500 · Depois de enviada, a avaliação não pode ser editada.
+                Ela aparece no perfil quando vocês dois avaliarem (ou em até 14 dias).
+              </p>
+              {erroAvaliacao && <p className="troca-modal-erro" role="alert">{erroAvaliacao}</p>}
+            </div>
+          ) : tipo === 'aceitar' ? (
             <div className="troca-modal-detalhes">
               <p className="troca-modal-descricao">
                 <strong>{parceiro?.nome}</strong> quer trocar pelo seu serviço <strong>{voce?.servico}</strong>.
@@ -133,9 +192,19 @@ export default function TrocaModal({ tipo, troca, onClose, onConfirmarAceite, ac
         </div>
 
         <footer className="troca-modal-rodape">
-          <button type="button" className="troca-modal-btn-voltar" onClick={onClose} disabled={aceitando}>
-            {tipo === 'aceitar' ? 'Voltar' : 'Fechar'}
+          <button type="button" className="troca-modal-btn-voltar" onClick={onClose} disabled={ocupado}>
+            {tipo === 'aceitar' || tipo === 'avaliar' ? 'Voltar' : 'Fechar'}
           </button>
+          {tipo === 'avaliar' && (
+            <button
+              type="button"
+              className="troca-modal-btn-confirmar"
+              disabled={!podeEnviarAvaliacao || avaliando}
+              onClick={() => onConfirmarAvaliacao?.(troca, nota, comentario.trim())}
+            >
+              {avaliando ? 'Enviando…' : 'Enviar avaliação'}
+            </button>
+          )}
           {tipo === 'aceitar' && servicos.length > 0 && (
             <button
               type="button"

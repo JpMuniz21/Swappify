@@ -11,6 +11,7 @@ import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import { paraCard } from './trocas';
 import { listarMinhasTrocas, favoritarServico } from '../../services/matchService';
 import { logout } from '../../services/authService';
+import { avaliarEncontro } from '../../services/avaliacaoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import './MinhasTrocas.css';
 
@@ -34,6 +35,8 @@ export default function MinhasTrocas() {
   const [carregando, setCarregando] = useState(true);
   const [erroCarregar, setErroCarregar] = useState('');
   const [aceitando, setAceitando] = useState(false);
+  const [avaliando, setAvaliando] = useState(false);
+  const [erroAvaliacao, setErroAvaliacao] = useState('');
   const [filtro, setFiltro] = useState('todas');
   const [busca, setBusca] = useState('');
   const [ordenacao, setOrdenacao] = useState('recentes');
@@ -180,6 +183,33 @@ export default function MinhasTrocas() {
       setAviso(Object.values(erro.errors ?? {})[0]?.[0] ?? 'Não foi possível aceitar a troca. Tente novamente.');
     } finally {
       setAceitando(false);
+    }
+  }
+
+  function handleAvaliar(troca) {
+    setErroAvaliacao('');
+    setModalAtivo({ tipo: 'avaliar', troca });
+  }
+
+  async function handleConfirmarAvaliacao(troca, nota, comentario) {
+    setAvaliando(true);
+    setErroAvaliacao('');
+    try {
+      const resposta = await avaliarEncontro(troca.avaliacaoPendente.agendamento_id, { nota, comentario });
+      setModalAtivo(null);
+      const primeiroNome = troca.parceiro?.nome?.split(' ')[0] ?? '';
+      setAviso(resposta?.data?.visivel
+        ? `Avaliação enviada! Ela já aparece no perfil de ${primeiroNome}.`
+        : `Avaliação enviada! Ela aparece no perfil de ${primeiroNome} quando vocês dois avaliarem (ou em até 14 dias).`);
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setErroAvaliacao(Object.values(erro.errors ?? {})[0]?.[0] ?? erro.message ?? 'Não foi possível enviar a avaliação.');
+    } finally {
+      setAvaliando(false);
     }
   }
 
@@ -430,6 +460,7 @@ export default function MinhasTrocas() {
                     onAgendar={handleAgendar}
                     onAceitar={handleAceitar}
                     onVerPerfil={handleVerPerfil}
+                    onAvaliar={handleAvaliar}
                   />
                 ))}
               </section>
@@ -458,6 +489,9 @@ export default function MinhasTrocas() {
           onClose={() => setModalAtivo(null)}
           onConfirmarAceite={handleConfirmarAceite}
           aceitando={aceitando}
+          onConfirmarAvaliacao={handleConfirmarAvaliacao}
+          avaliando={avaliando}
+          erroAvaliacao={erroAvaliacao}
         />
       )}
     </div>

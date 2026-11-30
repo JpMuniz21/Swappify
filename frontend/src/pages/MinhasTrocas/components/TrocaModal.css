@@ -356,3 +356,20 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* avaliação: ajuda e erro */
+.troca-modal-ajuda {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #7a7183;
+}
+
+.troca-modal-erro {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.85rem;
+}
