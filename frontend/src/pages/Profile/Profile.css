@@ -1493,3 +1493,72 @@
   width: auto;
   border-radius: 50%;
 }
+
+/* ===== layout do Figma: avaliações e disponibilidade lado a lado ===== */
+.perfil-grade-avaliacoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1.5px dashed #e8e3ef;
+}
+
+.perfil-grade-coluna {
+  min-width: 0;
+}
+
+/* dentro da grade, cada coluna já tem o seu título; tira o espaço/linha de seção solta */
+.perfil-grade-coluna .perfil-disponibilidade-secao {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* avaliações sem a caixa própria, para combinar com a disponibilidade ao lado */
+.perfil-grade-coluna .avaliacoes-perfil {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.perfil-grade-coluna .avaliacoes-perfil-titulo {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .perfil-grade-avaliacoes {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+/* botão "Ver publicações" (embaixo da foto, como o "Editar perfil") */
+.perfil-btn-publicacoes {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 9999px;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.perfil-btn-publicacoes:hover {
+  background: #e6d8f1;
+}
+
+.perfil-btn-publicacoes:focus-visible {
+  outline: 3px solid var(--roxo-claro);
+  outline-offset: 2px;
+}

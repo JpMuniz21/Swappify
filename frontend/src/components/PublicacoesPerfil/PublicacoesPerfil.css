@@ -1,0 +1,49 @@
+/* janela mais larga e com fundo do Feed, para os cards de post ficarem iguais aos de lá */
+.modal-content.publicacoes-perfil-modal {
+  max-width: 640px;
+  background: #f7f5ff;
+  padding: 24px 20px;
+}
+
+.publicacoes-perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.publicacoes-perfil .feed-post {
+  margin: 0;
+}
+
+.publicacoes-perfil-erro {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.88rem;
+}
+
+.publicacoes-perfil-mais {
+  align-self: center;
+  padding: 10px 22px;
+  border: 1px solid #e3d6ee;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.publicacoes-perfil-mais:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .modal-content.publicacoes-perfil-modal {
+    padding: 18px 12px;
+  }
+}

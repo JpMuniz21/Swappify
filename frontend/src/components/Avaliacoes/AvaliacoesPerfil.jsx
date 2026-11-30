@@ -4,8 +4,11 @@ import { listarAvaliacoes } from '../../services/avaliacaoService';
 import Esqueleto from '../Esqueleto/Esqueleto';
 import EstadoVazio from '../EstadoVazio/EstadoVazio';
 import Estrelas from './Estrelas';
+import Modal from '../Modal/Modal';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import './Avaliacoes.css';
+
+const PREVIA = 3; // avaliações mostradas direto no perfil; o resto fica no "Ver todas"
 
 const formatoData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 const formatarData = (valor) => (valor ? formatoData.format(new Date(valor)).replace('.', '') : '');
@@ -13,7 +16,10 @@ const formatarData = (valor) => (valor ? formatoData.format(new Date(valor)).rep
 // Seção de avaliações do perfil, no estilo das lojas online (Mercado Livre, Shopee):
 // média grande, estrelas, total, barras de quantas avaliações de cada nota e a lista de comentários.
 // onResumo: avisa a página do resumo ({ media, total }) para mostrar no topo do perfil.
-export default function AvaliacoesPerfil({ usuarioId, proprio = false, onResumo }) {
+// previa: modo do perfil (layout do Figma) — resumo + as 3 mais recentes em cards + "Ver todas",
+// que abre a lista completa numa janela.
+export default function AvaliacoesPerfil({ usuarioId, proprio = false, onResumo, previa = false, semTitulo = false }) {
+  const [todasAbertas, setTodasAbertas] = useState(false);
   const [estado, setEstado] = useState({ carregando: true, erro: false, itens: [], resumo: null, pagina: 1, temMais: false });
   const [carregandoMais, setCarregandoMais] = useState(false);
 
@@ -61,8 +67,17 @@ export default function AvaliacoesPerfil({ usuarioId, proprio = false, onResumo 
   const total = resumo?.total ?? 0;
 
   return (
-    <section className="avaliacoes-perfil" aria-label="Avaliações">
-      <h2 className="avaliacoes-perfil-titulo">Avaliações</h2>
+    <section className={`avaliacoes-perfil${previa ? ' avaliacoes-perfil--previa' : ''}${semTitulo ? ' avaliacoes-perfil--sem-titulo' : ''}`} aria-label="Avaliações">
+      {!semTitulo && (
+        <div className="avaliacoes-perfil-topo">
+          <h2 className="avaliacoes-perfil-titulo">Avaliações</h2>
+          {previa && total > PREVIA && (
+            <button type="button" className="avaliacoes-ver-todas" onClick={() => setTodasAbertas(true)}>
+              Ver todas ({total})
+            </button>
+          )}
+        </div>
+      )}
 
       {carregando && <Esqueleto variante="linha" quantidade={2} rotulo="Carregando avaliações" />}
 
@@ -108,8 +123,8 @@ export default function AvaliacoesPerfil({ usuarioId, proprio = false, onResumo 
           </div>
 
           <ul className="avaliacoes-lista">
-            {itens.map((avaliacao) => (
-              <li key={avaliacao.id} className="avaliacao-item">
+            {(previa ? itens.slice(0, PREVIA) : itens).map((avaliacao) => (
+              <li key={avaliacao.id} className={`avaliacao-item${previa ? ' avaliacao-item--card' : ''}`}>
                 <div className="avaliacao-item-topo">
                   <Link to={`/perfil/${avaliacao.avaliador.id}`} className="avaliacao-autor">
                     <img src={avaliacao.avaliador.avatar_url || avatarPadrao} alt="" />
@@ -124,12 +139,18 @@ export default function AvaliacoesPerfil({ usuarioId, proprio = false, onResumo 
             ))}
           </ul>
 
-          {temMais && (
+          {!previa && temMais && (
             <button type="button" className="avaliacoes-ver-mais" onClick={verMais} disabled={carregandoMais}>
               {carregandoMais ? 'Carregando…' : 'Ver mais avaliações'}
             </button>
           )}
         </>
+      )}
+
+      {todasAbertas && (
+        <Modal isOpen onClose={() => setTodasAbertas(false)} title="Avaliações" className="avaliacoes-todas-modal">
+          <AvaliacoesPerfil usuarioId={usuarioId} proprio={proprio} semTitulo />
+        </Modal>
       )}
     </section>
   );

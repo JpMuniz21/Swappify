@@ -3,6 +3,8 @@ import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
+import AcoesPerfil from './AcoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
@@ -69,6 +71,7 @@ export default function PerfilPublico() {
   const [fotoAberta, setFotoAberta] = useState(null);
   // resumo das avaliações ({ media, total }), vindo da seção de avaliações
   const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
+  const [publicacoesAbertas, setPublicacoesAbertas] = useState(false);
 
   const ehMeuPerfil = Boolean(usuario) && String(usuario.id) === String(id);
 
@@ -161,6 +164,17 @@ export default function PerfilPublico() {
                     {perfil.trocas_realizadas === 1 ? '1 troca realizada' : `${perfil.trocas_realizadas ?? 0} trocas realizadas`}
                     {perfil.taxa_conclusao != null && ` · ${perfil.taxa_conclusao}% de conclusão`}
                   </p>
+                  <button
+                    type="button"
+                    className="perfil-btn-publicacoes"
+                    onClick={() => setPublicacoesAbertas(true)}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <path d="M7 8h10M7 12h10M7 16h6" />
+                    </svg>
+                    Ver publicações
+                  </button>
                 </div>
 
                 <div className="perfil-detalhes-col">
@@ -215,40 +229,56 @@ export default function PerfilPublico() {
                 )}
               </section>
 
-              {/* disponibilidade */}
-              <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
-                <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
-                {!disponibilidade ? (
-                  <p className="perfil-publico-vazio">Disponibilidade ainda não informada.</p>
-                ) : (
-                  <div className="perfil-disponibilidade-card-preenchido">
-                    {[
-                      ['Dias disponíveis', disponibilidade.dias],
-                      ['Horários', disponibilidade.horarios],
-                      ['Atendimentos', disponibilidade.atendimentos],
-                      ['Distância Máxima', disponibilidade.distancia],
-                    ].filter(([, valor]) => valor).map(([rotulo, valor]) => (
-                      <div key={rotulo} className="disponibilidade-linha-item">
-                        <div className="disponibilidade-textos">
-                          <h3 className="disponibilidade-item-titulo">{rotulo}</h3>
-                          <p className="disponibilidade-item-subtitulo">{valor}</p>
-                        </div>
-                      </div>
-                    ))}
-                    {disponibilidade.mensagem && (
-                      <div className="disponibilidade-bloco-destaque">
-                        <p>{disponibilidade.mensagem}</p>
+              {/* layout do Figma: avaliações + botões à esquerda, disponibilidade à direita */}
+              <div className="perfil-grade-avaliacoes">
+                <div className="perfil-grade-coluna">
+                  <AvaliacoesPerfil usuarioId={perfil.id} onResumo={setResumoAvaliacoes} previa />
+                  <AcoesPerfil perfil={perfil} />
+                </div>
+                <div className="perfil-grade-coluna">
+                  {/* disponibilidade */}
+                  <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
+                    <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
+                    {!disponibilidade ? (
+                      <p className="perfil-publico-vazio">Disponibilidade ainda não informada.</p>
+                    ) : (
+                      <div className="perfil-disponibilidade-card-preenchido">
+                        {[
+                          ['Dias disponíveis', disponibilidade.dias],
+                          ['Horários', disponibilidade.horarios],
+                          ['Atendimentos', disponibilidade.atendimentos],
+                          ['Distância Máxima', disponibilidade.distancia],
+                        ].filter(([, valor]) => valor).map(([rotulo, valor]) => (
+                          <div key={rotulo} className="disponibilidade-linha-item">
+                            <div className="disponibilidade-textos">
+                              <h3 className="disponibilidade-item-titulo">{rotulo}</h3>
+                              <p className="disponibilidade-item-subtitulo">{valor}</p>
+                            </div>
+                          </div>
+                        ))}
+                        {disponibilidade.mensagem && (
+                          <div className="disponibilidade-bloco-destaque">
+                            <p>{disponibilidade.mensagem}</p>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </section>
-
-              <AvaliacoesPerfil usuarioId={perfil.id} onResumo={setResumoAvaliacoes} />
+                  </section>
+                </div>
+              </div>
             </>
           )}
         </section>
       </main>
+
+      {publicacoesAbertas && (
+        <PublicacoesPerfil
+          usuarioId={perfil.id}
+          nome={perfil.name}
+          usuario={usuario}
+          onClose={() => setPublicacoesAbertas(false)}
+        />
+      )}
 
       {/* foto do portfolio ampliada */}
       {fotoAberta && (

@@ -3,8 +3,8 @@
 .troca-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(30, 20, 40, 0.55);
-  backdrop-filter: blur(4px);
+  background: rgba(30, 20, 40, 0.62);
+  /* sem blur: desfocar a tela inteira atrás travava as janelas (principalmente no Feed, com imagens) */
   display: flex;
   align-items: center;
   justify-content: center;
