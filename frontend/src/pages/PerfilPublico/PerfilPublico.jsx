@@ -6,6 +6,7 @@ import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
 import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
 import AcoesPerfil from './AcoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
@@ -120,7 +121,7 @@ export default function PerfilPublico() {
             ← Voltar
           </button>
 
-          {estado === 'carregando' && <p className="perfil-publico-status" role="status">Carregando perfil…</p>}
+          {estado === 'carregando' && <Esqueleto variante="perfil" quantidade={1} rotulo="Carregando perfil" />}
           {estado === 'nao-encontrado' && (
             <p className="perfil-publico-status" role="alert">Este perfil não existe ou foi excluído.</p>
           )}
