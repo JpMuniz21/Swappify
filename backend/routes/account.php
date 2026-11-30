@@ -14,6 +14,7 @@ use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PerfilPublicoController;
 use App\Http\Controllers\MinhasTrocasController;
 use App\Http\Controllers\AvaliacaoController;
+use App\Http\Middleware\RegistrarAcesso; // anota o último acesso (status de atividade no chat)
 
 // Este arquivo é incluído por web.php para ter cookies, sessão e proteção CSRF.
 // FRONTEND: as URLs começam em http://localhost:8000/api; consultar docs/usuarios.md.
@@ -22,7 +23,7 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
     Route::post('/register', [AccountController::class, 'store'])->middleware('throttle:5,1'); // Limita cadastro a 5 tentativas/minuto.
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:5,1'); // Limita tentativas de senha.
 
-    Route::middleware(['auth:web', 'throttle:60,1'])->group(function (): void { // Exige login e limita requisições.
+    Route::middleware(['auth:web', 'throttle:60,1', RegistrarAcesso::class])->group(function (): void { // Exige login e limita requisições.
         // Escritas dos serviços compartilham autenticação, sessão e CSRF do usuário.
         Route::apiResource('servicos', ServicoController::class)->only(['store', 'update', 'destroy']);
         Route::apiResource('postagens', PostagemController::class)

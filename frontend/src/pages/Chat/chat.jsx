@@ -14,7 +14,7 @@ import {
   apagarMensagem,
 } from "../../services/chatService";
 import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
-import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia } from "../../utils/datasChat";
+import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia, rotuloAtividade } from "../../utils/datasChat";
 import { chaveDoDia } from "../../services/agendamentoService";
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from "../../utils/reduzirImagem";
 import "./chat.css";
@@ -48,7 +48,19 @@ const ICONES_CHAT = {
       <path d="m5.6 5.6 12.8 12.8" />
     </>
   ),
+  voltar: <path d="M15 18l-6-6 6-6" />,
+  troca: (
+    <>
+      <path d="M4 7h16l-4-4M20 17H4l4 4" />
+    </>
+  ),
+  descer: <path d="M12 5v14M5 12l7 7 7-7" />,
 };
+
+// no celular a lista e a conversa ocupam a tela toda, uma de cada vez (como no WhatsApp)
+const ehCelular = () => window.matchMedia("(max-width: 700px)").matches;
+// distância do fim (px) para considerar que a pessoa está lendo as mensagens mais novas
+const PERTO_DO_FIM = 80;
 
 function IconeChat({ tipo, tamanho = 18 }) {
   return (
@@ -102,6 +114,14 @@ export default function Chat() {
   const [apagando, setApagando] = useState(null); // mensagem minha a confirmar a exclusão
   const inputFotoRef = useRef(null);
   const menuMaisRef = useRef(null);
+  // rolagem: só desce sozinho se a pessoa já estiver no fim (ou ao abrir a conversa / enviar);
+  // se estiver lendo mensagens antigas, aparece o botão "Novas mensagens"
+  const listaRef = useRef(null);
+  const pertoDoFimRef = useRef(true);
+  const rolarRef = useRef(null); // "instantaneo" | "suave" | null: o que fazer na próxima atualização
+  const mensagensRef = useRef(mensagens);
+  const [temNovas, setTemNovas] = useState(false);
+  const textoRef = useRef(null);
 
   // fecha o menu do "+" ao clicar fora dele
   useEffect(() => {
@@ -115,6 +135,7 @@ export default function Chat() {
   // conversas atuais, para o efeito das mensagens saber se a conversa aberta tinha não lidas
   const conversasRef = useRef(conversas);
   useEffect(() => { conversasRef.current = conversas; }, [conversas]);
+  useEffect(() => { mensagensRef.current = mensagens; }, [mensagens]);
 
   // 1) Ao abrir a tela: carrega as conversas de quem está logado
   useEffect(() => {
@@ -124,7 +145,8 @@ export default function Chat() {
         setConversas(lista);
         // abre a conversa pedida em /chat?match=ID (ex.: botão "Conversar" da agenda)
         const pedida = Number(new URLSearchParams(window.location.search).get("match"));
-        const alvo = lista.find((c) => c.id_match === pedida) ?? lista[0];
+        // no celular a lista aparece primeiro (abrir sozinho marcaria a conversa como lida sem a pessoa ver)
+        const alvo = lista.find((c) => c.id_match === pedida) ?? (ehCelular() ? null : lista[0]);
         if (alvo) setConversaAtivaId(alvo.id_match);
       } catch (e) {
         console.error(e);
@@ -153,6 +175,14 @@ export default function Chat() {
         }
         // só atualiza se mudou (evita rolar a tela sem necessidade); conta também quantas
         // foram lidas, para o ✓✓ aparecer quando a outra pessoa ler
+        const anteriores = mensagensRef.current;
+        const chegouNova = nova.at(-1) && nova.at(-1).id_mensagem !== anteriores.at(-1)?.id_mensagem;
+        if (anteriores.length === 0) {
+          rolarRef.current = "instantaneo"; // acabou de abrir a conversa: vai direto para o fim
+        } else if (chegouNova) {
+          if (pertoDoFimRef.current || nova.at(-1).minha) rolarRef.current = "suave";
+          else setTemNovas(true);
+        }
         const lidas = (lista) => lista.filter((m) => m.lida).length;
         const apagadas = (lista) => lista.filter((m) => m.apagada).length;
         setMensagens((atual) =>
@@ -193,10 +223,27 @@ export default function Chat() {
     return () => clearInterval(timer);
   }, [carregando, conversaAtivaId]);
 
-  // 3) Rola até a última mensagem
+  // 3) Rola até a última mensagem só quando pedido (abrir conversa, enviar ou já estar no fim).
+  // Ler mensagens antigas não é interrompido quando chega mensagem nova ou alguém lê/apaga.
   useEffect(() => {
-    fimDasMensagens.current?.scrollIntoView({ behavior: "smooth" });
+    const modo = rolarRef.current;
+    if (!modo) return;
+    rolarRef.current = null;
+    if (modo === "instantaneo" && listaRef.current) listaRef.current.scrollTop = listaRef.current.scrollHeight;
+    else fimDasMensagens.current?.scrollIntoView({ behavior: "smooth" });
   }, [mensagens]);
+
+  function aoRolar() {
+    const el = listaRef.current;
+    if (!el) return;
+    pertoDoFimRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < PERTO_DO_FIM;
+    if (pertoDoFimRef.current && temNovas) setTemNovas(false);
+  }
+
+  function irParaNovas() {
+    setTemNovas(false);
+    fimDasMensagens.current?.scrollIntoView({ behavior: "smooth" });
+  }
 
   // troca de conversa: limpa a lista na hora, para não mostrar as mensagens da anterior
   // enquanto as novas chegam (o efeito acima busca as da conversa nova)
@@ -204,7 +251,17 @@ export default function Chat() {
     if (idMatch === conversaAtivaId) return;
     removerAnexo();
     setMensagens([]);
+    setTemNovas(false);
+    pertoDoFimRef.current = true;
     setConversaAtivaId(idMatch);
+  }
+
+  // celular: botão de voltar para a lista
+  function fecharConversa() {
+    removerAnexo();
+    setMensagens([]);
+    setTemNovas(false);
+    setConversaAtivaId(null);
   }
 
   function escolherFoto(e) {
@@ -258,9 +315,11 @@ export default function Chat() {
     setEnviando(true);
     setAvisoEntrada("");
     setTexto("");
+    if (textoRef.current) textoRef.current.style.height = "";
     try {
       const nova = await enviarMensagem(conversaAtivaId, limpo, fotoEnviada);
       removerAnexo();
+      rolarRef.current = "suave";
       setMensagens((atual) =>
         atual.some((m) => m.id_mensagem === nova.id_mensagem)
           ? atual
@@ -275,6 +334,22 @@ export default function Chat() {
     }
   }
 
+  // o campo cresce conforme a pessoa digita (até ~5 linhas, depois rola)
+  function mudarTexto(e) {
+    setTexto(e.target.value);
+    const campo = e.target;
+    campo.style.height = "auto";
+    campo.style.height = `${Math.min(campo.scrollHeight, 130)}px`;
+  }
+
+  // Enter envia; Shift+Enter pula linha (como no WhatsApp Web)
+  function aoTeclarNoCampo(e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      enviar();
+    }
+  }
+
   const conversaAtiva = conversas.find((c) => c.id_match === conversaAtivaId);
   const conversasFiltradas = conversas.filter((c) =>
     (c.outro?.nome ?? "").toLowerCase().includes(busca.toLowerCase())
@@ -285,7 +360,7 @@ export default function Chat() {
       <Navbar usuario={usuario} />
       <ComBarraLateral compacta>
 
-      <div className="chat">
+      <div className={"chat" + (conversaAtiva ? " chat--conversa-aberta" : "")}>
         <aside className="lateral">
           <h2 className="lateral__titulo">Conversas</h2>
           <input
@@ -308,7 +383,10 @@ export default function Chat() {
                   }
                   onClick={() => abrirConversa(c.id_match)}
                 >
-                  <Avatar nome={c.outro?.nome} url={c.outro?.avatar_url} tamanho={30} />
+                  <span className="contato__avatar">
+                    <Avatar nome={c.outro?.nome} url={c.outro?.avatar_url} tamanho={30} />
+                    {c.outro?.atividade === "online" && <span className="status-online" aria-label="Online agora" />}
+                  </span>
                   <span className="contato__textos">
                     <span className="contato__linha">
                       <span className={"contato__nome" + (c.nao_lidas ? " contato__nome--nova" : "")}>{c.outro?.nome}</span>
@@ -366,6 +444,9 @@ export default function Chat() {
           {conversaAtiva && (
             <>
               <div className="janela__topo">
+                <button type="button" className="janela__voltar" onClick={fecharConversa} aria-label="Voltar para as conversas">
+                  <IconeChat tipo="voltar" tamanho={22} />
+                </button>
                 {conversaAtiva.outro?.avatar_url ? (
                   <button
                     type="button"
@@ -386,16 +467,36 @@ export default function Chat() {
                     onClose={() => setFotoAberta(false)}
                   />
                 )}
-                {conversaAtiva.outro?.id ? (
-                  <Link to={`/perfil/${conversaAtiva.outro.id}`} className="janela__topo-link" title="Ver perfil">
-                    {conversaAtiva.outro?.nome}
-                  </Link>
-                ) : (
-                  <span>{conversaAtiva.outro?.nome}</span>
-                )}
+                <div className="janela__topo-textos">
+                  {conversaAtiva.outro?.id ? (
+                    <Link to={`/perfil/${conversaAtiva.outro.id}`} className="janela__topo-link" data-dica="Ver perfil">
+                      {/* o nome fica num span próprio: as reticências cortariam a dica se ficassem no link */}
+                      <span className="janela__topo-nome">{conversaAtiva.outro?.nome}</span>
+                    </Link>
+                  ) : (
+                    <span>{conversaAtiva.outro?.nome}</span>
+                  )}
+                  <span className="janela__topo-info">
+                    {/* status de atividade (faixas: online, hoje, esta semana…) */}
+                    {conversaAtiva.outro?.atividade && (
+                      <span className={"janela__topo-status" + (conversaAtiva.outro.atividade === "online" ? " janela__topo-status--online" : "")}>
+                        {conversaAtiva.outro.atividade === "online" && <span className="status-online status-online--texto" aria-hidden="true" />}
+                        {rotuloAtividade(conversaAtiva.outro.atividade)}
+                      </span>
+                    )}
+                    {/* o que vocês estão trocando */}
+                    {(conversaAtiva.meu_servico || conversaAtiva.servico_do_outro) && (
+                      <span className="janela__topo-troca" title="O que vocês estão trocando">
+                        {conversaAtiva.meu_servico ?? "Seu serviço"}
+                        <IconeChat tipo="troca" tamanho={13} />
+                        {conversaAtiva.servico_do_outro ?? "Serviço da outra pessoa"}
+                      </span>
+                    )}
+                  </span>
+                </div>
               </div>
 
-              <div className="janela__mensagens">
+              <div className="janela__mensagens" ref={listaRef} onScroll={aoRolar}>
                 {mensagens.map((m, i) => (
                   <Fragment key={m.id_mensagem}>
                     {/* separador quando muda o dia (Hoje, Ontem, segunda-feira, 12 de novembro de 2026) */}
@@ -459,6 +560,12 @@ export default function Chat() {
                 <div ref={fimDasMensagens} />
               </div>
 
+              {temNovas && (
+                <button type="button" className="janela__novas" onClick={irParaNovas}>
+                  <IconeChat tipo="descer" tamanho={15} /> Novas mensagens
+                </button>
+              )}
+
               {previaAnexo && (
                 <div className="entrada__previa">
                   <img src={previaAnexo} alt="Foto escolhida" />
@@ -509,12 +616,15 @@ export default function Chat() {
                   )}
                   <input ref={inputFotoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} hidden />
                 </div>
-                <input
-                  type="text"
+                <textarea
+                  ref={textoRef}
+                  rows={1}
+                  className="entrada__texto"
                   placeholder="Digite aqui sua mensagem..."
+                  aria-label="Mensagem"
                   value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && enviar()}
+                  onChange={mudarTexto}
+                  onKeyDown={aoTeclarNoCampo}
                 />
                 <button className="entrada__enviar" onClick={enviar} aria-label="Enviar mensagem" disabled={enviando}>
                   ➤

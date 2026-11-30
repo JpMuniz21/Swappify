@@ -13,8 +13,8 @@ class MensagensNaoLidasTest extends TestCase
 
     private function criarMatch(User $a, User $b): int
     {
-        $servicoDeA = Servico::factory()->create(['usuario_id' => $a->id]);
-        $servicoDeB = Servico::factory()->create(['usuario_id' => $b->id]);
+        $servicoDeA = Servico::factory()->create(['usuario_id' => $a->id, 'titulo' => "Serviço de {$a->id}"]);
+        $servicoDeB = Servico::factory()->create(['usuario_id' => $b->id, 'titulo' => "Serviço de {$b->id}"]);
         $this->actingAs($a)->postJson('/api/interesses', ['servico_id' => $servicoDeB->id])->assertCreated();
 
         return $this->actingAs($b)->postJson('/api/interesses', ['servico_id' => $servicoDeA->id])
@@ -53,7 +53,9 @@ class MensagensNaoLidasTest extends TestCase
             ->assertJsonPath('0.ultima_mensagem.conteudo', 'Bom dia')
             ->assertJsonPath('1.id_match', $comBia)
             ->assertJsonPath('1.nao_lidas', 2)
-            ->assertJsonPath('1.ultima_mensagem.minha', true);
+            ->assertJsonPath('1.ultima_mensagem.minha', true)
+            ->assertJsonPath('0.meu_servico', "Serviço de {$ana->id}")
+            ->assertJsonPath('0.servico_do_outro', "Serviço de {$caio->id}");
 
         // abrir a conversa marca como lida
         $this->actingAs($ana)->getJson("/api/conversas/{$comBia}/mensagens")->assertOk();
