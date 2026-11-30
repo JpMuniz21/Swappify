@@ -6,6 +6,7 @@ import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import FeedPost from '../../components/FeedPost/FeedPost';
+import CompletarPerfil from '../../components/CompletarPerfil/CompletarPerfil';
 import { logout } from '../../services/authService';
 import {
   listarPostagens, listarCidades, criarPostagem, excluirPostagem,
@@ -292,6 +293,16 @@ export default function Feed() {
 
         <main className="feed-main" aria-label="Publicações">
           <h1 className="feed-sr-only">Feed de serviços</h1>
+
+          <CompletarPerfil
+            usuario={usuario}
+            onCompletar={{
+              foto: () => navigate('/perfil'),
+              servico: () => navigate('/perfil'),
+              disponibilidade: () => navigate('/perfil'),
+              cidade: () => navigate('/perfil'),
+            }}
+          />
 
           {busca && (
             <div className="feed-busca-ativa" role="status">
