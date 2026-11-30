@@ -72,6 +72,38 @@ class ChatAnexoTest extends TestCase
         $this->actingAs($ana)->postJson("/api/conversas/{$match}/mensagens", ['conteudo' => 'Oi'])->assertCreated();
     }
 
+    public function test_sender_deletes_message_for_both_and_photo_file_goes_away(): void
+    {
+        Storage::fake('public');
+        $ana = User::factory()->create();
+        $bia = User::factory()->create();
+        $match = $this->criarMatch($ana, $bia);
+        $mensagem = $this->actingAs($ana)->post("/api/conversas/{$match}/mensagens", [
+            'conteudo' => 'Foto errada',
+            'anexo' => self::png(),
+        ], ['Accept' => 'application/json'])->assertCreated()->json();
+
+        // a outra pessoa não pode apagar
+        $this->actingAs($bia)->deleteJson("/api/conversas/{$match}/mensagens/{$mensagem['id_mensagem']}")->assertForbidden();
+
+        $this->actingAs($ana)->deleteJson("/api/conversas/{$match}/mensagens/{$mensagem['id_mensagem']}")
+            ->assertOk()
+            ->assertJsonPath('apagada', true)
+            ->assertJsonPath('conteudo', '')
+            ->assertJsonPath('anexo_url', null);
+        Storage::disk('public')->assertMissing('mensagens/'.basename($mensagem['anexo_url']));
+
+        // continua na conversa como apagada, para os dois, e não conta como não lida
+        $this->actingAs($bia)->getJson('/api/me/mensagens/nao-lidas')->assertOk()->assertJsonPath('total', 0);
+        $this->actingAs($bia)->getJson("/api/conversas/{$match}/mensagens")
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.apagada', true);
+        $this->actingAs($bia)->getJson('/api/conversas')->assertOk()->assertJsonPath('0.ultima_mensagem.apagada', true);
+
+        // mensagem de outra conversa não pode ser apagada por esta rota
+        $outroMatch = $this->criarMatch($ana, User::factory()->create());
+        $this->actingAs($ana)->deleteJson("/api/conversas/{$outroMatch}/mensagens/{$mensagem['id_mensagem']}")->assertNotFound();
+    }
+
     public function test_deleting_account_removes_chat_photos(): void
     {
         Storage::fake('public');

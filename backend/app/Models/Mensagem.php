@@ -12,11 +12,11 @@ class Mensagem extends Model
 
     protected $table = 'mensagens';
 
-    protected $fillable = ['match_id', 'remetente_id', 'conteudo', 'anexo_url', 'lida', 'data_envio'];
+    protected $fillable = ['match_id', 'remetente_id', 'conteudo', 'anexo_url', 'lida', 'apagada_em', 'data_envio'];
 
     protected function casts(): array
     {
-        return ['lida' => 'boolean', 'data_envio' => 'datetime'];
+        return ['lida' => 'boolean', 'data_envio' => 'datetime', 'apagada_em' => 'datetime'];
     }
 
     public function match(): BelongsTo

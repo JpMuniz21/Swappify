@@ -6,10 +6,12 @@ import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import TextoComDatas from "../../components/TextoComDatas/TextoComDatas";
 import FotoAmpliada from "../../components/FotoAmpliada/FotoAmpliada";
+import ConfirmarAcao from "../../components/ConfirmarAcao/ConfirmarAcao";
 import {
   listarConversas,
   listarMensagens,
   enviarMensagem,
+  apagarMensagem,
 } from "../../services/chatService";
 import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
 import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia } from "../../utils/datasChat";
@@ -32,6 +34,18 @@ const ICONES_CHAT = {
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
       <path d="M7 3v4M17 3v4M3 11h18" />
+    </>
+  ),
+  lixeira: (
+    <>
+      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+      <path d="M10 11v5M14 11v5" />
+    </>
+  ),
+  proibido: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m5.6 5.6 12.8 12.8" />
     </>
   ),
 };
@@ -85,6 +99,7 @@ export default function Chat() {
   const [avisoEntrada, setAvisoEntrada] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [fotoDaMensagem, setFotoDaMensagem] = useState(null); // foto de uma mensagem, ampliada
+  const [apagando, setApagando] = useState(null); // mensagem minha a confirmar a exclusão
   const inputFotoRef = useRef(null);
   const menuMaisRef = useRef(null);
 
@@ -139,10 +154,12 @@ export default function Chat() {
         // só atualiza se mudou (evita rolar a tela sem necessidade); conta também quantas
         // foram lidas, para o ✓✓ aparecer quando a outra pessoa ler
         const lidas = (lista) => lista.filter((m) => m.lida).length;
+        const apagadas = (lista) => lista.filter((m) => m.apagada).length;
         setMensagens((atual) =>
           atual.length === nova.length &&
           atual.at(-1)?.id_mensagem === nova.at(-1)?.id_mensagem &&
-          lidas(atual) === lidas(nova)
+          lidas(atual) === lidas(nova) &&
+          apagadas(atual) === apagadas(nova)
             ? atual
             : nova
         );
@@ -221,6 +238,18 @@ export default function Chat() {
     navigate(`/agendamentos?data=${chaveDoDia(new Date())}&match=${conversaAtivaId}`);
   }
 
+  async function confirmarApagar() {
+    const alvo = apagando;
+    setApagando(null);
+    try {
+      const atualizada = await apagarMensagem(conversaAtivaId, alvo.id_mensagem);
+      setMensagens((atual) => atual.map((m) => (m.id_mensagem === alvo.id_mensagem ? { ...m, ...atualizada } : m)));
+    } catch (e) {
+      console.error("Erro ao apagar:", e.message);
+      setAvisoEntrada("Não foi possível apagar a mensagem. Tente novamente.");
+    }
+  }
+
   async function enviar() {
     const limpo = texto.trim();
     if ((!limpo && !anexo) || !conversaAtivaId || enviando) return;
@@ -291,7 +320,9 @@ export default function Chat() {
                     </span>
                     <span className="contato__linha">
                       <span className="contato__previa">
-                        {c.ultima_mensagem ? (
+                        {c.ultima_mensagem?.apagada ? (
+                          <span className="contato__previa--apagada">Mensagem apagada</span>
+                        ) : c.ultima_mensagem ? (
                           <>
                             {c.ultima_mensagem.minha ? "Você: " : ""}
                             {c.ultima_mensagem.foto && <span className="contato__previa-icone"><IconeChat tipo="camera" tamanho={13} /></span>}
@@ -373,7 +404,25 @@ export default function Chat() {
                         <span>{rotuloDoDia(m.data_envio)}</span>
                       </div>
                     )}
-                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro") + (m.anexo_url ? " balao--foto" : "")}>
+                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro") + (m.anexo_url ? " balao--foto" : "") + (m.apagada ? " balao--apagada" : "")}>
+                      {/* apagar: só nas minhas (aparece ao passar o mouse; no celular fica sempre visível) */}
+                      {m.minha && !m.apagada && (
+                        <button
+                          type="button"
+                          className="balao__apagar"
+                          onClick={() => setApagando(m)}
+                          aria-label="Apagar mensagem"
+                          title="Apagar mensagem"
+                        >
+                          <IconeChat tipo="lixeira" tamanho={15} />
+                        </button>
+                      )}
+                      {m.apagada && (
+                        <span className="balao__apagada-texto">
+                          <IconeChat tipo="proibido" tamanho={14} />
+                          {m.minha ? "Você apagou esta mensagem" : "Mensagem apagada"}
+                        </span>
+                      )}
                       {m.anexo_url && (
                         <button
                           type="button"
@@ -418,6 +467,19 @@ export default function Chat() {
                 </div>
               )}
               {avisoEntrada && <p className="entrada__aviso" role="alert">{avisoEntrada}</p>}
+
+              {apagando && (
+                <ConfirmarAcao
+                  titulo="Apagar mensagem?"
+                  mensagem={apagando.anexo_url
+                    ? "A mensagem e a foto somem para vocês dois. No lugar fica o aviso de mensagem apagada."
+                    : "A mensagem some para vocês dois. No lugar fica o aviso de mensagem apagada."}
+                  rotuloConfirmar="Apagar"
+                  perigo
+                  onConfirmar={confirmarApagar}
+                  onCancelar={() => setApagando(null)}
+                />
+              )}
 
               {fotoDaMensagem && (
                 <FotoAmpliada src={fotoDaMensagem} alt="Foto enviada na conversa" onClose={() => setFotoDaMensagem(null)} />
