@@ -16,6 +16,7 @@ class PostagemController extends Controller
     {
         return PostagemResource::collection(
             Postagem::with('usuario')
+                ->withCount(['curtidas', 'comentarios'])
                 ->whereIn('status', ['ativa', 'editada'])
                 ->orderByDesc('data_publicacao')
                 ->paginate(15)

@@ -1,0 +1,196 @@
+/* ===== Card de publicação do feed ===== */
+article.feed-post { padding: 18px 20px 8px; }
+
+/* cabeçalho: foto | nome + tempo / profissão | ··· */
+.feed-post .feed-author-avatar { width: 42px; height: 42px; }
+.feed-post-autor { min-width: 0; flex: 1; }
+.feed-post-autor-linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.feed-post .feed-post-time { margin-left: 0; }
+.feed-post .feed-post-header small { margin-top: 2px; }
+
+.feed-post-menu { position: relative; margin-left: auto; align-self: flex-start; }
+.feed-post-menu-btn {
+  border: none;
+  background: transparent;
+  color: #96909a;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 1px;
+  padding: 2px 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.feed-post-menu-btn:hover:not(:disabled) { background: #f4f0f7; color: var(--roxo-escuro); }
+.feed-post-menu-btn:disabled { opacity: 0.4; cursor: wait; }
+
+.feed-post-menu-lista {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(63, 38, 80, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.feed-post-menu-lista button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--roxo-escuro);
+  cursor: pointer;
+}
+.feed-post-menu-lista button:hover { background: #f4f0f7; }
+.feed-post-menu-lista .feed-post-menu-perigo { color: #c0392b; }
+.feed-post-menu-lista .feed-post-menu-perigo:hover { background: #fdecec; }
+
+/* contadores: "5 Curtidas" ........ "3 Comentários" */
+.feed-post-contadores {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 2px 8px;
+  font-size: 12px;
+  color: #96909a;
+}
+.feed-post-contadores button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.feed-post-contadores button:hover { text-decoration: underline; color: var(--roxo-escuro); }
+
+/* ações: Curtir | Combinar | Comentar */
+.feed-post-acoes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  border-top: 1px solid #f0ebf3;
+  padding-top: 6px;
+}
+.feed-post-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 10px 6px;
+  font-family: inherit;
+  font-size: 16px;
+  color: #3f3546;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+}
+.feed-post-acao:hover { background: #f7f3fa; }
+.feed-post-acao:active { transform: scale(0.96); }
+
+.feed-post-acao--curtir svg { color: #e5b400; }
+.feed-post-acao--combinar svg { color: #a874c4; }
+.feed-post-acao--comentar svg { color: #4d7fd1; }
+.feed-post-acao.ativo span { font-weight: 600; color: var(--roxo-escuro); }
+.feed-post-acao--curtir.ativo svg { color: #f2c200; animation: feed-curtida 0.3s ease; }
+
+@keyframes feed-curtida {
+  50% { transform: scale(1.25) rotate(-8deg); }
+}
+
+/* ===== Comentários ===== */
+.feed-comentarios {
+  border-top: 1px solid #f0ebf3;
+  margin-top: 6px;
+  padding: 12px 0 8px;
+}
+.feed-comentarios-info { margin: 0 0 10px; font-size: 13px; color: #96909a; }
+.feed-comentarios-erro { margin: 0 0 10px; font-size: 13px; color: #a12c2c; }
+
+.feed-comentarios-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.feed-comentario { display: flex; align-items: flex-start; gap: 8px; }
+.feed-comentario-avatar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  object-fit: cover;
+  border: 1px solid #e2dbe7;
+}
+.feed-comentario-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed-comentario-balao {
+  min-width: 0;
+  background: #f6f2f9;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.feed-comentario-nome { font-size: 13px; font-weight: 600; color: var(--roxo-escuro); text-decoration: none; }
+.feed-comentario-nome:hover { text-decoration: underline; }
+.feed-comentario-balao p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.feed-comentario-apagar {
+  align-self: center;
+  border: none;
+  background: transparent;
+  color: #b1a6b7;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+.feed-comentario-apagar svg { width: 16px; height: 16px; }
+.feed-comentario:hover .feed-comentario-apagar,
+.feed-comentario-apagar:focus-visible { opacity: 1; }
+.feed-comentario-apagar:hover { background: #fdecec; color: #c0392b; }
+@media (hover: none) { .feed-comentario-apagar { opacity: 1; } }
+
+.feed-comentario-form { display: flex; align-items: center; gap: 8px; }
+.feed-comentario-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d3ced6;
+  border-radius: 9999px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--roxo-escuro);
+}
+.feed-comentario-form input:focus { outline: 2px solid var(--roxo-claro); outline-offset: 1px; }
+.feed-comentario-form button {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--roxo-escuro);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.feed-comentario-form button svg { width: 18px; height: 18px; }
+.feed-comentario-form button:disabled { opacity: 0.4; cursor: default; }
+
+/* celular: botões menores; em telas bem estreitas ficam só os ícones */
+@media (max-width: 520px) {
+  article.feed-post { padding: 14px 14px 6px; }
+  .feed-post-acao { font-size: 14px; gap: 6px; }
+  .feed-post-acao svg { width: 22px; height: 22px; }
+}
+@media (max-width: 360px) {
+  .feed-post-acao span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}

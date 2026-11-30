@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
+import FeedPost from '../../components/FeedPost/FeedPost';
 import { logout } from '../../services/authService';
-import { listarPostagens, criarPostagem, excluirPostagem } from '../../services/postagemService';
+import {
+  listarPostagens, criarPostagem, excluirPostagem,
+  listarMinhasCurtidas, curtirPostagem, descurtirPostagem,
+} from '../../services/postagemService';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import './Feed.css';
 
@@ -38,6 +42,8 @@ function paraPost(api) {
     texto: api.conteudo,
     imagem: api.url_anexo || null,
     servico: INTERESSES.includes(api.titulo) ? api.titulo : '',
+    curtidas: api.curtidas_count ?? 0,
+    comentarios: api.comentarios_count ?? 0,
   };
 }
 
@@ -48,7 +54,6 @@ function Icone({ tipo }) {
     filtro: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
     direita: <path d="m9 6 6 6-6 6" />,
     pessoa: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
-    lixeira: <><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /><path d="M10 11v5M14 11v5" /></>,
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{desenhos[tipo]}</svg>;
 }
@@ -97,12 +102,18 @@ export default function Feed() {
     }
   }
   const [postParaApagar, setPostParaApagar] = useState(null);
+  const [minhasCurtidas, setMinhasCurtidas] = useState(() => new Set());
   const [apagandoId, setApagandoId] = useState(null);
 
   useEffect(() => {
     let ativo = true;
-    listarPostagens()
-      .then((lista) => { if (ativo) setPosts(lista.map(paraPost)); })
+    // as curtidas são extras: se falharem, o feed aparece mesmo assim (sem marcar o botão)
+    Promise.all([listarPostagens(), listarMinhasCurtidas().catch(() => [])])
+      .then(([lista, curtidas]) => {
+        if (!ativo) return;
+        setPosts(lista.map(paraPost));
+        setMinhasCurtidas(new Set(curtidas));
+      })
       .catch(() => { if (ativo) setAviso('Não foi possível carregar as publicações.'); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
@@ -183,6 +194,35 @@ export default function Feed() {
       setAviso(erro.status === 403 ? 'Você só pode apagar as suas publicações.' : 'Não foi possível apagar. Tente novamente.');
     } finally {
       setApagandoId(null);
+    }
+  }
+
+  function sessaoExpirada() {
+    navigate('/login', { replace: true });
+  }
+
+  function atualizarPost(id, mudancas) {
+    setPosts(atual => atual.map(p => (p.id === id ? { ...p, ...mudancas } : p)));
+  }
+
+  // Curtir/descurtir: muda na tela na hora e confirma com o total que o servidor devolve.
+  async function alternarCurtida(post) {
+    const curtir = !minhasCurtidas.has(post.id);
+    const marcar = (valor) => setMinhasCurtidas(atual => {
+      const novo = new Set(atual);
+      if (valor) novo.add(post.id); else novo.delete(post.id);
+      return novo;
+    });
+    marcar(curtir);
+    atualizarPost(post.id, { curtidas: Math.max(0, post.curtidas + (curtir ? 1 : -1)) });
+    try {
+      const resposta = await (curtir ? curtirPostagem(post.id) : descurtirPostagem(post.id));
+      if (resposta) atualizarPost(post.id, { curtidas: resposta.curtidas_count });
+    } catch (erro) {
+      marcar(!curtir);
+      atualizarPost(post.id, { curtidas: post.curtidas });
+      if (erro.status === 401 || erro.status === 419) return sessaoExpirada();
+      setAviso(erro.status === 404 ? 'Essa publicação foi apagada.' : 'Não foi possível curtir agora. Tente novamente.');
     }
   }
 
@@ -272,38 +312,17 @@ export default function Feed() {
 
           <div className="feed-posts">
             {visiveis.map(post => (
-              <article className="feed-post" key={post.id}>
-                <header className="feed-post-header">
-                  <Link to={`/perfil/${post.usuarioId}`} className="feed-author-avatar" aria-label={`Ver perfil de ${post.nome}`}>
-                    {post.avatar ? <img src={post.avatar} alt="" /> : <Icone tipo="pessoa" />}
-                  </Link>
-                  <div>
-                    <Link to={`/perfil/${post.usuarioId}`} className="feed-author-link">
-                      <strong>{post.nome}</strong>
-                    </Link>
-                    <small>{post.profissao} {post.servico ? `• ${post.servico}` : ''}</small>
-                  </div>
-                  <span className="feed-post-time">{post.horario}</span>
-                  {usuario?.id != null && post.usuarioId === usuario.id && (
-                    <button
-                      type="button"
-                      className="feed-post-apagar"
-                      onClick={() => setPostParaApagar(post)}
-                      disabled={apagandoId === post.id}
-                      aria-label="Apagar publicação"
-                      title="Apagar publicação"
-                    >
-                      <Icone tipo="lixeira" />
-                    </button>
-                  )}
-                </header>
-                <p className="feed-post-text">
-                  {post.texto}
-                  {post.tags && <><br /><span className="feed-post-tags">{post.tags}</span></>}
-                </p>
-                {post.imagem && <img className="feed-post-image" src={post.imagem} alt="Mídia da publicação" />}
-                {post.video && <video className="feed-post-image" src={post.video} controls />}
-              </article>
+              <FeedPost
+                key={post.id}
+                post={post}
+                usuario={usuario}
+                curtido={minhasCurtidas.has(post.id)}
+                onAlternarCurtida={alternarCurtida}
+                onApagar={setPostParaApagar}
+                apagando={apagandoId === post.id}
+                onComentariosMudaram={(id, total) => { if (total != null) atualizarPost(id, { comentarios: total }); }}
+                onSessaoExpirada={sessaoExpirada}
+              />
             ))}
 
             {carregando && <Esqueleto variante="post" quantidade={2} rotulo="Carregando publicações" />}

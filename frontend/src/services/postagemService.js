@@ -23,3 +23,13 @@ export const criarPostagem = async ({ titulo, conteudo, url_anexo, anexo }) => {
 
 // DELETE /postagens/{id}: só o autor pode apagar (o backend responde 403 para os outros).
 export const excluirPostagem = (id) => requisitar(`/postagens/${id}`, "DELETE");
+
+// Curtidas: ids das postagens que eu curti + curtir/descurtir (devolve o total atualizado).
+export const listarMinhasCurtidas = async () => (await requisitar("/me/curtidas"))?.data ?? [];
+export const curtirPostagem = async (id) => (await requisitar(`/postagens/${id}/curtida`, "POST"))?.data;
+export const descurtirPostagem = async (id) => (await requisitar(`/postagens/${id}/curtida`, "DELETE"))?.data;
+
+// Comentários: lista (mais antigos primeiro), cria e apaga. criar/apagar devolvem o total em meta.
+export const listarComentarios = async (id) => (await requisitar(`/postagens/${id}/comentarios`))?.data ?? [];
+export const comentarPostagem = (id, conteudo) => requisitar(`/postagens/${id}/comentarios`, "POST", { conteudo });
+export const excluirComentario = (id) => requisitar(`/comentarios/${id}`, "DELETE");

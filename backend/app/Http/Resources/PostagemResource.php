@@ -17,6 +17,9 @@ class PostagemResource extends JsonResource
             'url_anexo' => $this->url_anexo,
             'data_publicacao' => $this->data_publicacao,
             'status' => $this->status,
+            // index já traz as contagens (withCount); nas outras respostas conta na hora
+            'curtidas_count' => (int) ($this->curtidas_count ?? $this->curtidas()->count()),
+            'comentarios_count' => (int) ($this->comentarios_count ?? $this->comentarios()->count()),
                         'usuario' => [
                 'id' => $this->usuario->id,
                 'name' => $this->usuario->name,
