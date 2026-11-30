@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreInteresseRequest;
 use App\Http\Resources\InteresseResource;
 use App\Models\Interesse;
+use App\Models\Bloqueio;
 use App\Models\Servico;
 use App\Models\Troca;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,11 @@ class InteresseController extends Controller
                 'servico_id' => ['Você não pode favoritar o próprio serviço.'],
             ]);
         }
+        abort_if(
+            Bloqueio::existeEntre($request->user()->id, $servico->usuario_id),
+            403,
+            'Você não pode interagir com uma pessoa bloqueada.'
+        );
 
         [$interesse, $match] = DB::transaction(function () use ($request, $servico): array {
             $interesse = $request->user()->interesses()->create([

@@ -7,11 +7,14 @@ import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import TextoComDatas from "../../components/TextoComDatas/TextoComDatas";
 import FotoAmpliada from "../../components/FotoAmpliada/FotoAmpliada";
 import ConfirmarAcao from "../../components/ConfirmarAcao/ConfirmarAcao";
+import Modal from "../../components/Modal/Modal";
 import {
   listarConversas,
   listarMensagens,
   enviarMensagem,
   apagarMensagem,
+  denunciarUsuario,
+  bloquearUsuario,
 } from "../../services/chatService";
 import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
 import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia, rotuloAtividade } from "../../utils/datasChat";
@@ -55,6 +58,7 @@ const ICONES_CHAT = {
     </>
   ),
   descer: <path d="M12 5v14M5 12l7 7 7-7" />,
+  mais: <><circle cx="12" cy="5" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="19" r="1" fill="currentColor" /></>,
 };
 
 // no celular a lista e a conversa ocupam a tela toda, uma de cada vez (como no WhatsApp)
@@ -122,6 +126,14 @@ export default function Chat() {
   const mensagensRef = useRef(mensagens);
   const [temNovas, setTemNovas] = useState(false);
   const textoRef = useRef(null);
+  const [menuSeguranca, setMenuSeguranca] = useState(false);
+  const [denunciaAberta, setDenunciaAberta] = useState(false);
+  const [motivoDenuncia, setMotivoDenuncia] = useState("");
+  const [descricaoDenuncia, setDescricaoDenuncia] = useState("");
+  const [enviandoDenuncia, setEnviandoDenuncia] = useState(false);
+  const [bloqueioPendente, setBloqueioPendente] = useState(false);
+  const [avisoSeguranca, setAvisoSeguranca] = useState("");
+  const menuSegurancaRef = useRef(null);
 
   // fecha o menu do "+" ao clicar fora dele
   useEffect(() => {
@@ -132,6 +144,16 @@ export default function Chat() {
     document.addEventListener("mousedown", aoClicar);
     return () => document.removeEventListener("mousedown", aoClicar);
   }, [menuMais]);
+
+  // fecha o menu de segurança ao clicar fora dele
+  useEffect(() => {
+    if (!menuSeguranca) return undefined;
+    function aoClicar(e) {
+      if (!menuSegurancaRef.current?.contains(e.target)) setMenuSeguranca(false);
+    }
+    document.addEventListener("mousedown", aoClicar);
+    return () => document.removeEventListener("mousedown", aoClicar);
+  }, [menuSeguranca]);
   // conversas atuais, para o efeito das mensagens saber se a conversa aberta tinha não lidas
   const conversasRef = useRef(conversas);
   useEffect(() => { conversasRef.current = conversas; }, [conversas]);
@@ -304,6 +326,43 @@ export default function Chat() {
     } catch (e) {
       console.error("Erro ao apagar:", e.message);
       setAvisoEntrada("Não foi possível apagar a mensagem. Tente novamente.");
+    }
+  }
+
+  function abrirDenuncia() {
+    setMenuSeguranca(false);
+    setMotivoDenuncia("");
+    setDescricaoDenuncia("");
+    setAvisoSeguranca("");
+    setDenunciaAberta(true);
+  }
+
+  async function enviarDenuncia() {
+    if (!motivoDenuncia || !conversaAtivaId || enviandoDenuncia) return;
+    setEnviandoDenuncia(true);
+    try {
+      await denunciarUsuario(conversaAtivaId, { motivo: motivoDenuncia, descricao: descricaoDenuncia.trim() || null });
+      setDenunciaAberta(false);
+      setAvisoSeguranca("Denúncia enviada. Nossa equipe vai analisar o caso.");
+    } catch (e) {
+      const primeiroErro = Object.values(e.errors ?? {})[0]?.[0];
+      setAvisoSeguranca(primeiroErro ?? e.message ?? "Não foi possível enviar a denúncia.");
+    } finally {
+      setEnviandoDenuncia(false);
+    }
+  }
+
+  async function confirmarBloqueio() {
+    if (!conversaAtivaId) return;
+    try {
+      await bloquearUsuario(conversaAtivaId);
+      setBloqueioPendente(false);
+      setConversas((atual) => atual.filter((c) => c.id_match !== conversaAtivaId));
+      fecharConversa();
+      setAvisoSeguranca("Usuário bloqueado. Essa conversa não aparecerá mais para vocês.");
+    } catch (e) {
+      setBloqueioPendente(false);
+      setAvisoSeguranca(e.message ?? "Não foi possível bloquear este usuário.");
     }
   }
 
@@ -494,7 +553,33 @@ export default function Chat() {
                     )}
                   </span>
                 </div>
+                <div className="janela__seguranca" ref={menuSegurancaRef}>
+                  <button
+                    type="button"
+                    className="janela__seguranca-botao"
+                    aria-label="Opções de segurança da conversa"
+                    aria-expanded={menuSeguranca}
+                    onClick={() => setMenuSeguranca((aberto) => !aberto)}
+                  >
+                    <IconeChat tipo="mais" tamanho={22} />
+                  </button>
+                  {menuSeguranca && (
+                    <div className="janela__seguranca-menu" role="menu">
+                      <button type="button" role="menuitem" onClick={abrirDenuncia}>Denunciar usuário</button>
+                      <button type="button" role="menuitem" className="janela__seguranca-bloquear" onClick={() => { setMenuSeguranca(false); setBloqueioPendente(true); }}>
+                        Bloquear usuário
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {avisoSeguranca && (
+                <p className="chat-aviso-seguranca" role="status">
+                  {avisoSeguranca}
+                  <button type="button" onClick={() => setAvisoSeguranca("")} aria-label="Fechar aviso">×</button>
+                </p>
+              )}
 
               <div className="janela__mensagens" ref={listaRef} onScroll={aoRolar}>
                 {mensagens.map((m, i) => (
@@ -585,6 +670,42 @@ export default function Chat() {
                   perigo
                   onConfirmar={confirmarApagar}
                   onCancelar={() => setApagando(null)}
+                />
+              )}
+
+              <Modal isOpen={denunciaAberta} onClose={() => setDenunciaAberta(false)} title="Denunciar usuário" className="modal-denuncia">
+                <p className="denuncia-texto">Conte o que aconteceu. A denúncia será enviada para análise da equipe.</p>
+                <label className="denuncia-campo">
+                  Motivo
+                  <select value={motivoDenuncia} onChange={(e) => setMotivoDenuncia(e.target.value)}>
+                    <option value="">Selecione um motivo</option>
+                    <option value="desrespeito">Desrespeito ou ofensa</option>
+                    <option value="assedio">Assédio</option>
+                    <option value="spam">Spam ou golpe</option>
+                    <option value="conteudo_inadequado">Conteúdo inadequado</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                </label>
+                <label className="denuncia-campo">
+                  Explique o ocorrido {motivoDenuncia === "outro" ? "(obrigatório)" : "(opcional)"}
+                  <textarea value={descricaoDenuncia} onChange={(e) => setDescricaoDenuncia(e.target.value)} maxLength={1500} rows={5} placeholder="Descreva a situação para a equipe analisar." />
+                </label>
+                <div className="modal-footer">
+                  <button type="button" className="modal-btn-cancel" onClick={() => setDenunciaAberta(false)}>Cancelar</button>
+                  <button type="button" className="denuncia-enviar" onClick={enviarDenuncia} disabled={!motivoDenuncia || enviandoDenuncia}>
+                    {enviandoDenuncia ? "Enviando…" : "Enviar denúncia"}
+                  </button>
+                </div>
+              </Modal>
+
+              {bloqueioPendente && (
+                <ConfirmarAcao
+                  titulo={`Bloquear ${conversaAtiva.outro?.nome}?`}
+                  mensagem="Vocês não poderão mais enviar mensagens um ao outro e a conversa será removida da lista. Esta ação não apaga o histórico."
+                  rotuloConfirmar="Bloquear"
+                  perigo
+                  onConfirmar={confirmarBloqueio}
+                  onCancelar={() => setBloqueioPendente(false)}
                 />
               )}
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreServicoRequest;
 use App\Http\Requests\UpdateServicoRequest;
 use App\Http\Resources\ServicoResource;
+use App\Models\Bloqueio;
 use App\Models\Servico;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,11 +13,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ServicoController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        // Paginação e carregamento antecipado evitam uma consulta por serviço.
+        // Quem foi bloqueado (ou bloqueou a pessoa logada) deixa de aparecer no Match.
         return ServicoResource::collection(
-            Servico::with(['usuario.localizacao', 'categoria'])->latest()->paginate(15)
+            Servico::with(['usuario.localizacao', 'categoria'])
+                ->whereNotIn('usuario_id', Bloqueio::idsRelacionados($request->user()->id))
+                ->latest()
+                ->paginate(15)
         );
     }
 
@@ -31,8 +35,10 @@ class ServicoController extends Controller
         ], 201);
     }
 
-    public function show(Servico $servico): ServicoResource
+    public function show(Request $request, Servico $servico): ServicoResource
     {
+        abort_if(Bloqueio::existeEntre($request->user()->id, $servico->usuario_id), 404);
+
         return new ServicoResource($servico->load(['usuario.localizacao', 'categoria']));
     }
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\MatchController;
 use App\Http\Controllers\ServicoProcuradoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ChatController; // Registra os endereços HTTP.
+use App\Http\Controllers\SegurancaChatController;
 use App\Http\Controllers\AgendamentoController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PerfilPublicoController;
@@ -24,8 +25,8 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:5,1'); // Limita tentativas de senha.
 
     Route::middleware(['auth:web', 'throttle:60,1', RegistrarAcesso::class])->group(function (): void { // Exige login e limita requisições.
-        // Escritas dos serviços compartilham autenticação, sessão e CSRF do usuário.
-        Route::apiResource('servicos', ServicoController::class)->only(['store', 'update', 'destroy']);
+        // O catálogo também exige sessão para respeitar bloqueios entre usuários.
+        Route::apiResource('servicos', ServicoController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::apiResource('postagens', PostagemController::class)
             ->parameters(['postagens' => 'postagem'])
             ->only(['store', 'update', 'destroy']);
@@ -77,6 +78,11 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         // apagar uma mensagem minha (fica "Mensagem apagada" para os dois)
         Route::delete('/conversas/{idMatch}/mensagens/{mensagem}', [ChatController::class, 'apagar'])
             ->whereNumber(['idMatch', 'mensagem']);
+        // Segurança do chat: denúncia fica pendente para análise; bloqueio encerra a conversa para os dois.
+        Route::post('/conversas/{idMatch}/denuncias', [SegurancaChatController::class, 'denunciar'])
+            ->whereNumber('idMatch');
+        Route::post('/conversas/{idMatch}/bloqueio', [SegurancaChatController::class, 'bloquear'])
+            ->whereNumber('idMatch');
         Route::post('/logout', [AccountController::class, 'logout']); // Encerra a sessão atual.
         Route::apiResource('agendamentos', AgendamentoController::class)
             ->parameters(['agendamentos' => 'agendamento'])
