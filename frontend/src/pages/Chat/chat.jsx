@@ -5,6 +5,7 @@ import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import TextoComDatas from "../../components/TextoComDatas/TextoComDatas";
+import FotoAmpliada from "../../components/FotoAmpliada/FotoAmpliada";
 import {
   listarConversas,
   listarMensagens,
@@ -41,6 +42,7 @@ export default function Chat() {
   const [conversaAtivaId, setConversaAtivaId] = useState(null);
   const [mensagens, setMensagens] = useState([]);
   const [busca, setBusca] = useState("");
+  const [fotoAberta, setFotoAberta] = useState(false); // foto de quem está na conversa, ampliada
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -190,7 +192,26 @@ export default function Chat() {
           {conversaAtiva && (
             <>
               <div className="janela__topo">
-                <Avatar nome={conversaAtiva.outro?.nome} url={conversaAtiva.outro?.avatar_url} />
+                {conversaAtiva.outro?.avatar_url ? (
+                  <button
+                    type="button"
+                    className="foto-clicavel janela__topo-foto"
+                    onClick={() => setFotoAberta(true)}
+                    aria-label={`Ampliar foto de ${conversaAtiva.outro?.nome}`}
+                  >
+                    <Avatar nome={conversaAtiva.outro?.nome} url={conversaAtiva.outro?.avatar_url} />
+                  </button>
+                ) : (
+                  <Avatar nome={conversaAtiva.outro?.nome} url={conversaAtiva.outro?.avatar_url} />
+                )}
+                {fotoAberta && (
+                  <FotoAmpliada
+                    src={conversaAtiva.outro?.avatar_url}
+                    alt={`Foto de ${conversaAtiva.outro?.nome}`}
+                    legenda={conversaAtiva.outro?.nome}
+                    onClose={() => setFotoAberta(false)}
+                  />
+                )}
                 {conversaAtiva.outro?.id ? (
                   <Link to={`/perfil/${conversaAtiva.outro.id}`} className="janela__topo-link" title="Ver perfil">
                     {conversaAtiva.outro?.nome}

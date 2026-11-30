@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
-import Modal from '../../components/Modal/Modal';
+import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
 import { buscarPerfilPublico } from '../../services/perfilService';
@@ -127,11 +127,18 @@ export default function PerfilPublico() {
               <div className="perfil-topo">
                 <div className="perfil-usuario-col">
                   <div className="perfil-avatar-wrapper">
-                    <img
-                      src={perfil.avatar_url || avatarPadrao}
-                      alt={`Foto de ${perfil.name}`}
-                      className="perfil-avatar-foto"
-                    />
+                    {perfil.avatar_url ? (
+                      <button
+                        type="button"
+                        className="foto-clicavel perfil-avatar-ampliar"
+                        onClick={() => setFotoAberta({ imagem_url: perfil.avatar_url, titulo: perfil.name })}
+                        aria-label={`Ampliar foto de ${perfil.name}`}
+                      >
+                        <img src={perfil.avatar_url} alt={`Foto de ${perfil.name}`} className="perfil-avatar-foto" />
+                      </button>
+                    ) : (
+                      <img src={avatarPadrao} alt="" className="perfil-avatar-foto" />
+                    )}
                   </div>
                   <h1 className="perfil-nome-usuario">{perfil.name}</h1>
                   {subtitulo && <p className="perfil-subtitulo">{subtitulo}</p>}
@@ -229,11 +236,14 @@ export default function PerfilPublico() {
       </main>
 
       {/* foto do portfolio ampliada */}
-      <Modal isOpen={Boolean(fotoAberta)} onClose={() => setFotoAberta(null)} title={fotoAberta?.titulo ?? ''}>
-        {fotoAberta && (
-          <img src={fotoAberta.imagem_url} alt={fotoAberta.titulo} className="perfil-publico-foto-ampliada" />
-        )}
-      </Modal>
+      {fotoAberta && (
+        <FotoAmpliada
+          src={fotoAberta.imagem_url}
+          alt={fotoAberta.titulo}
+          legenda={fotoAberta.titulo}
+          onClose={() => setFotoAberta(null)}
+        />
+      )}
       </ComBarraLateral>
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { listarComentarios, comentarPostagem, excluirComentario } from '../../services/postagemService';
+import FotoAmpliada from '../FotoAmpliada/FotoAmpliada';
 import './FeedPost.css';
 
 function Icone({ tipo, preenchido = false }) {
@@ -30,6 +31,7 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
   const ehMeu = usuario?.id != null && post.usuarioId === usuario.id;
 
   const [menuAberto, setMenuAberto] = useState(false);
+  const [fotoAberta, setFotoAberta] = useState(false);
   const menuRef = useRef(null);
 
   const [comentariosAbertos, setComentariosAbertos] = useState(false);
@@ -157,7 +159,14 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
         {post.texto}
         {post.tags && <><br /><span className="feed-post-tags">{post.tags}</span></>}
       </p>
-      {post.imagem && <img className="feed-post-image" src={post.imagem} alt="Mídia da publicação" />}
+      {post.imagem && (
+        <button type="button" className="foto-clicavel" onClick={() => setFotoAberta(true)} aria-label="Ampliar imagem da publicação">
+          <img className="feed-post-image" src={post.imagem} alt="Mídia da publicação" />
+        </button>
+      )}
+      {fotoAberta && (
+        <FotoAmpliada src={post.imagem} alt="Mídia da publicação" legenda={post.nome} onClose={() => setFotoAberta(false)} />
+      )}
       {post.video && <video className="feed-post-image" src={post.video} controls />}
 
       <div className="feed-post-contadores">

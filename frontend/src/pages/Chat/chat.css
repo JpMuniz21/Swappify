@@ -208,3 +208,10 @@ input:focus-visible {
 .janela > .estado-vazio {
   margin: auto;
 }
+
+/* foto de quem está na conversa: clicar amplia */
+.janela__topo-foto {
+  width: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
