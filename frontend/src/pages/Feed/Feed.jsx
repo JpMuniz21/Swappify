@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
+import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import { logout } from '../../services/authService';
-import { listarPostagens, criarPostagem } from '../../services/postagemService';
+import { listarPostagens, criarPostagem, excluirPostagem } from '../../services/postagemService';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import logo from '../../assets/logo-swappify.svg';
@@ -51,6 +52,7 @@ function Icone({ tipo }) {
     foto: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8" cy="8" r="1" /><path d="m3 17 5-5 4 4 4-6 5 7" /></>,
     video: <><rect x="2" y="5" width="14" height="14" rx="2" /><path d="m16 9 6-4v14l-6-4" /></>,
     pessoa: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
+    lixeira: <><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /><path d="M10 11v5M14 11v5" /></>,
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{desenhos[tipo]}</svg>;
 }
@@ -73,6 +75,8 @@ export default function Feed() {
   const [aplicados, setAplicados] = useState(FILTROS);
   const [mais, setMais] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [postParaApagar, setPostParaApagar] = useState(null);
+  const [apagandoId, setApagandoId] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -143,6 +147,23 @@ export default function Feed() {
     }
   }
 
+
+  async function apagar(post) {
+    setApagandoId(post.id);
+    try {
+      await excluirPostagem(post.id);
+      setPosts(atual => atual.filter(p => p.id !== post.id));
+      setAviso('Publicação apagada.');
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setAviso(erro.status === 403 ? 'Você só pode apagar as suas publicações.' : 'Não foi possível apagar. Tente novamente.');
+    } finally {
+      setApagandoId(null);
+    }
+  }
 
   async function sair() {
     try {
@@ -261,6 +282,18 @@ export default function Feed() {
                     <small>{post.profissao} {post.servico ? `• ${post.servico}` : ''}</small>
                   </div>
                   <span className="feed-post-time">{post.horario}</span>
+                  {usuario?.id != null && post.usuarioId === usuario.id && (
+                    <button
+                      type="button"
+                      className="feed-post-apagar"
+                      onClick={() => setPostParaApagar(post)}
+                      disabled={apagandoId === post.id}
+                      aria-label="Apagar publicação"
+                      title="Apagar publicação"
+                    >
+                      <Icone tipo="lixeira" />
+                    </button>
+                  )}
                 </header>
                 <p className="feed-post-text">
                   {post.texto}
@@ -318,6 +351,21 @@ export default function Feed() {
         </aside>
 
       </div>
+
+      {postParaApagar && (
+        <ConfirmarAcao
+          titulo="Apagar publicação?"
+          mensagem="Ela deixa de aparecer no feed para todo mundo. Essa ação não pode ser desfeita."
+          rotuloConfirmar="Sim, apagar"
+          perigo
+          onConfirmar={() => {
+            const post = postParaApagar;
+            setPostParaApagar(null);
+            apagar(post);
+          }}
+          onCancelar={() => setPostParaApagar(null)}
+        />
+      )}
     </div>
   );
 }
