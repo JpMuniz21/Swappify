@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
@@ -15,6 +15,7 @@ import { adicionarFotoPortfolio, editarFotoPortfolio, removerFotoPortfolio } fro
 import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
 import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import CompletarPerfil from '../../components/CompletarPerfil/CompletarPerfil';
 import './Profile.css';
@@ -244,6 +245,12 @@ export default function Profile() {
     }
   }
 
+  // enquanto os dados chegam, o esqueleto aparece no lugar dos dados de exemplo ("Usuário Exemplo"…)
+  const [carregandoPerfil, setCarregandoPerfil] = useState(true);
+  // navbar e barra lateral: enquanto o perfil carrega, usam o usuário já carregado no login
+  // (o estado do perfil começa com dados de exemplo)
+  const { usuario: usuarioDoLogin } = useOutletContext() ?? {};
+
   useEffect(() => {
     let ativo = true;
 
@@ -295,6 +302,9 @@ export default function Profile() {
       })
       .catch(() => {
         // fallback offline
+      })
+      .finally(() => {
+        if (ativo) setCarregandoPerfil(false);
       });
 
     return () => {
@@ -725,31 +735,36 @@ export default function Profile() {
     <div className="perfil-pagina">
       {/* barra de navegacao superior */}
       <Navbar
-        usuario={usuario}
+        usuario={carregandoPerfil ? usuarioDoLogin : usuario}
         onLogout={handleLogout}
         onEditProfile={abrirEdicaoPerfil}
       />
-      <ComBarraLateral usuario={usuario}>
+      <ComBarraLateral usuario={carregandoPerfil ? usuarioDoLogin : usuario}>
 
       {/* conteudo principal */}
       <main className="perfil-main">
         <div className="perfil-conteudo">
-          <CompletarPerfil
-            usuario={{
-              ...usuario,
-              servicos: servicosOferecidos,
-              disponibilidade: disponibilidadePreenchida ? disponibilidade : null,
-              localizacao: { cidade: formPerfil.cidade },
-            }}
-            fotoPreenchida={temFotoPropria}
-            onCompletar={{
-              foto: () => inputFotoRef.current?.click(),
-              servico: () => setModalOferecoAberto(true),
-              disponibilidade: abrirDisponibilidadePeloCartao,
-              cidade: abrirEdicaoPerfil,
-            }}
-          />
+          {/* só depois de carregar: antes ele calculava o progresso com os dados de exemplo (0/4) */}
+          {!carregandoPerfil && (
+            <CompletarPerfil
+              usuario={{
+                ...usuario,
+                servicos: servicosOferecidos,
+                disponibilidade: disponibilidadePreenchida ? disponibilidade : null,
+                localizacao: { cidade: formPerfil.cidade },
+              }}
+              fotoPreenchida={temFotoPropria}
+              onCompletar={{
+                foto: () => inputFotoRef.current?.click(),
+                servico: () => setModalOferecoAberto(true),
+                disponibilidade: abrirDisponibilidadePeloCartao,
+                cidade: abrirEdicaoPerfil,
+              }}
+            />
+          )}
         <section className="perfil-card-container" aria-label="Perfil do Usuário">
+          {carregandoPerfil && <Esqueleto variante="perfil" quantidade={1} rotulo="Carregando seu perfil" />}
+          <div className="perfil-dados" hidden={carregandoPerfil}>
           {/* cabecalho do perfil */}
           <div className="perfil-topo">
             {/* coluna do usuario */}
@@ -1578,6 +1593,7 @@ export default function Profile() {
               onClose={() => setPublicacoesAbertas(false)}
             />
           )}
+          </div>
         </section>
         </div>
       </main>

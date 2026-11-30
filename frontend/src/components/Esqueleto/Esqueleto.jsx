@@ -8,6 +8,7 @@ import './Esqueleto.css';
 // - "card": card de grade (imagem em cima, duas linhas embaixo) — Favoritos
 // - "linha": item de lista (avatar + duas linhas) — Chat, Agendamentos
 // - "calendario": quadro de mês (cabeçalho + grade 7×5) — Agendamentos
+// - "perfil": topo do perfil (foto, nome, métricas, sobre) + cards de serviço — Perfil
 export default function Esqueleto({ variante = 'linha', quantidade = 3, rotulo = 'Carregando…' }) {
   const itens = Array.from({ length: quantidade }, (_, i) => i);
 
@@ -35,6 +36,33 @@ export default function Esqueleto({ variante = 'linha', quantidade = 3, rotulo =
               <span className="esqueleto-bloco esqueleto-imagem esqueleto-imagem--card" />
               <span className="esqueleto-bloco esqueleto-linha" style={{ width: '70%' }} />
               <span className="esqueleto-bloco esqueleto-linha esqueleto-linha--fina" style={{ width: '45%' }} />
+            </>
+          )}
+
+          {variante === 'perfil' && (
+            <>
+              <div className="esqueleto-perfil-topo">
+                <div className="esqueleto-perfil-usuario">
+                  <span className="esqueleto-bloco esqueleto-circulo esqueleto-perfil-foto" />
+                  <span className="esqueleto-bloco esqueleto-linha" style={{ width: 170, height: 18 }} />
+                  <span className="esqueleto-bloco esqueleto-linha esqueleto-linha--fina" style={{ width: 130 }} />
+                  <span className="esqueleto-bloco esqueleto-linha esqueleto-linha--fina" style={{ width: 110 }} />
+                </div>
+                <div className="esqueleto-perfil-detalhes">
+                  <div className="esqueleto-perfil-metricas">
+                    {[0, 1, 2].map((n) => (
+                      <span key={n} className="esqueleto-bloco esqueleto-perfil-metrica" />
+                    ))}
+                  </div>
+                  <span className="esqueleto-bloco esqueleto-perfil-sobre" />
+                </div>
+              </div>
+              <span className="esqueleto-bloco esqueleto-linha" style={{ width: 160, height: 16, marginTop: 12 }} />
+              <div className="esqueleto-perfil-cards">
+                {[0, 1, 2, 3].map((n) => (
+                  <span key={n} className="esqueleto-bloco esqueleto-perfil-card" />
+                ))}
+              </div>
             </>
           )}
 

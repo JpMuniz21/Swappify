@@ -120,3 +120,69 @@
   aspect-ratio: 1;
   border-radius: 10px;
 }
+
+/* ---- perfil (mesmo desenho do topo do perfil) ---- */
+.esqueleto--perfil .esqueleto-item {
+  gap: 20px;
+  padding: 0;
+  background: transparent;
+}
+
+.esqueleto-perfil-topo {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.esqueleto-perfil-usuario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.esqueleto-perfil-foto {
+  width: 140px;
+  height: 140px;
+  margin-bottom: 6px;
+}
+
+.esqueleto-perfil-detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.esqueleto-perfil-metricas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.esqueleto-perfil-metrica {
+  height: 72px;
+  border-radius: 14px;
+}
+
+.esqueleto-perfil-sobre {
+  height: 130px;
+  border-radius: 16px;
+}
+
+.esqueleto-perfil-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.esqueleto-perfil-card {
+  height: 120px;
+  border-radius: 16px;
+}
+
+@media (max-width: 760px) {
+  .esqueleto-perfil-topo {
+    grid-template-columns: 1fr;
+  }
+}
