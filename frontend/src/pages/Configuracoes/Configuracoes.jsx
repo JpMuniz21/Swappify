@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
-import { excluirConta, logout } from '../../services/authService';
+import { atualizarPerfil, excluirConta, logout } from '../../services/authService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import '../../components/AgendamentoForm/AgendamentoForm.css';
 import '../../components/ConfirmarAcao/ConfirmarAcao.css';
@@ -100,6 +100,152 @@ function TituloSecao({ id, titulo, descricao }) {
         <h2>{titulo}</h2>
         <p>{descricao}</p>
       </div>
+    </div>
+  );
+}
+
+const SENHA_MINIMA = 8;
+const SENHAS_VAZIAS = { atual: '', nova: '', confirmacao: '' };
+
+// Troca de senha (PATCH /me com a senha atual). A sessão deste navegador continua aberta;
+// as outras sessões da conta saem na próxima vez que acessarem.
+// As mensagens são feitas aqui porque as do backend vêm em inglês.
+function TrocarSenha() {
+  const navigate = useNavigate();
+  const [aberto, setAberto] = useState(false);
+  const [senhas, setSenhas] = useState(SENHAS_VAZIAS);
+  const [mostrar, setMostrar] = useState(false);
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  function mudar(campo, valor) {
+    setSenhas((atual) => ({ ...atual, [campo]: valor }));
+    setErro('');
+  }
+
+  function fechar() {
+    setAberto(false);
+    setSenhas(SENHAS_VAZIAS);
+    setErro('');
+    setMostrar(false);
+  }
+
+  async function salvar(e) {
+    e.preventDefault();
+    if (salvando) return;
+    if (senhas.nova.length < SENHA_MINIMA) {
+      setErro(`A nova senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
+      return;
+    }
+    if (senhas.nova !== senhas.confirmacao) {
+      setErro('A confirmação não é igual à nova senha.');
+      return;
+    }
+    if (senhas.nova === senhas.atual) {
+      setErro('A nova senha precisa ser diferente da atual.');
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      await atualizarPerfil({
+        current_password: senhas.atual,
+        password: senhas.nova,
+        password_confirmation: senhas.confirmacao,
+      });
+      fechar();
+      setSucesso('Senha alterada! Use a nova senha no próximo login.');
+    } catch (falha) {
+      if (falha.status === 401 || falha.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setErro(falha.errors?.current_password
+        ? 'A senha atual está incorreta.'
+        : falha.errors?.password
+          ? `A nova senha precisa ter pelo menos ${SENHA_MINIMA} caracteres e ser igual à confirmação.`
+          : 'Não foi possível trocar a senha. Tente novamente.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <div className="settings-card">
+      <div className="settings-option">
+        <div className="settings-option-texto">
+          <h3>Senha</h3>
+          <p>{sucesso || 'Troque a senha que você usa para entrar no Swappify.'}</p>
+        </div>
+        {!aberto && (
+          <button
+            type="button"
+            className="settings-botao-secundario"
+            onClick={() => { setAberto(true); setSucesso(''); }}
+          >
+            Trocar senha
+          </button>
+        )}
+      </div>
+
+      {aberto && (
+        <form className="settings-senha-form" onSubmit={salvar} noValidate>
+          <label className="settings-campo">
+            Senha atual
+            <input
+              type={mostrar ? 'text' : 'password'}
+              value={senhas.atual}
+              onChange={(e) => mudar('atual', e.target.value)}
+              autoComplete="current-password"
+              autoFocus
+              required
+            />
+          </label>
+          <label className="settings-campo">
+            Nova senha
+            <input
+              type={mostrar ? 'text' : 'password'}
+              value={senhas.nova}
+              onChange={(e) => mudar('nova', e.target.value)}
+              autoComplete="new-password"
+              minLength={SENHA_MINIMA}
+              required
+            />
+            <small>Pelo menos {SENHA_MINIMA} caracteres.</small>
+          </label>
+          <label className="settings-campo">
+            Confirme a nova senha
+            <input
+              type={mostrar ? 'text' : 'password'}
+              value={senhas.confirmacao}
+              onChange={(e) => mudar('confirmacao', e.target.value)}
+              autoComplete="new-password"
+              required
+            />
+          </label>
+
+          <label className="settings-mostrar">
+            <input type="checkbox" checked={mostrar} onChange={(e) => setMostrar(e.target.checked)} />
+            Mostrar senhas
+          </label>
+
+          {erro && <p className="settings-aviso-erro" role="alert">{erro}</p>}
+
+          <div className="settings-senha-acoes">
+            <button type="button" className="settings-botao-secundario" onClick={fechar} disabled={salvando}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="settings-botao-link"
+              disabled={salvando || !senhas.atual || !senhas.nova || !senhas.confirmacao}
+            >
+              {salvando ? 'Salvando…' : 'Salvar nova senha'}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
@@ -355,14 +501,9 @@ export default function Configuracoes() {
                 <>
                   <TituloSecao id="seguranca" titulo="Privacidade e segurança" descricao="Gerencie o acesso à sua conta." />
 
+                  <TrocarSenha />
+
                   <div className="settings-card">
-                    <div className="settings-option">
-                      <div className="settings-option-texto">
-                        <h3>Senha</h3>
-                        <p>A troca de senha pelo app vai chegar em breve.</p>
-                      </div>
-                      <span className="settings-selo">Em breve</span>
-                    </div>
                     <div className="settings-option">
                       <div className="settings-option-texto">
                         <h3>Quem vê seus dados</h3>

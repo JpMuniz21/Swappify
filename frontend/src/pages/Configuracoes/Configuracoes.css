@@ -315,16 +315,6 @@
 }
 
 /* segurança */
-.settings-selo {
-    flex-shrink: 0;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    background: #f0e7f7;
-    color: var(--roxo-escuro);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
 .settings-perigo {
     border-color: #f3d2ce;
     background: #fffafa;
@@ -332,6 +322,77 @@
 
 .settings-perigo h3 {
     color: #a3261b;
+}
+
+/* trocar senha */
+.settings-senha-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 420px;
+    padding: 4px 0 20px;
+}
+
+.settings-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #4b4255;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.settings-campo input {
+    padding: 10px 12px;
+    border: 1px solid #d8d0e0;
+    border-radius: 10px;
+    background: #fff;
+    color: #2c2336;
+    font: inherit;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-campo input:focus {
+    border-color: var(--roxo-claro);
+    box-shadow: 0 0 0 3px rgba(184, 132, 214, 0.25);
+}
+
+.settings-campo small {
+    color: #8a8094;
+    font-size: 0.78rem;
+    font-weight: 400;
+}
+
+.settings-mostrar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #5c5567;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.settings-mostrar input {
+    accent-color: var(--roxo-escuro);
+}
+
+.settings-senha-form .settings-aviso-erro {
+    margin: 0;
+}
+
+.settings-senha-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.settings-botao-link:disabled,
+.settings-botao-secundario:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
 }
 
 /* botões */
