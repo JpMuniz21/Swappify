@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController; // Controller responsável pelo cadastro e pelo próprio perfil.
 use App\Http\Controllers\ServicoController;
 use App\Http\Controllers\PostagemController;
+use App\Http\Controllers\PostagemInteracaoController;
 use App\Http\Controllers\InteresseController;
 use App\Http\Controllers\MatchController;
 use App\Http\Controllers\ServicoProcuradoController;
@@ -25,6 +26,13 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::apiResource('postagens', PostagemController::class)
             ->parameters(['postagens' => 'postagem'])
             ->only(['store', 'update', 'destroy']);
+        // Curtidas e comentários das postagens do feed
+        Route::get('/me/curtidas', [PostagemInteracaoController::class, 'minhasCurtidas']);
+        Route::post('/postagens/{postagem}/curtida', [PostagemInteracaoController::class, 'curtir']);
+        Route::delete('/postagens/{postagem}/curtida', [PostagemInteracaoController::class, 'descurtir']);
+        Route::get('/postagens/{postagem}/comentarios', [PostagemInteracaoController::class, 'comentarios']);
+        Route::post('/postagens/{postagem}/comentarios', [PostagemInteracaoController::class, 'comentar']);
+        Route::delete('/comentarios/{comentario}', [PostagemInteracaoController::class, 'excluirComentario']);
         Route::apiResource('interesses', InteresseController::class)
             ->parameters(['interesses' => 'interesse'])
             ->only(['index', 'store', 'destroy']);

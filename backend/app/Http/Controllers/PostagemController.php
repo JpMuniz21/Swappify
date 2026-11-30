@@ -36,6 +36,7 @@ class PostagemController extends Controller
         return PostagemResource::collection(
             $this->postagensVisiveis()
                 ->with('usuario.localizacao')
+                ->withCount(['curtidas', 'comentarios']) // curtidas e comentários do card (PR #97)
                 ->when($filtros['categoria'] ?? null, fn ($q, $categoria) => $q->where('categoria', $categoria))
                 ->when($filtros['cidade'] ?? null, fn ($q, $cidade) => $q->whereHas(
                     'usuario.localizacao',

@@ -421,24 +421,6 @@ a.feed-author-avatar { flex-shrink: 0; }
     transform: none;
   }
 }
-/* botão de apagar (só aparece nas publicações do próprio usuário) */
-.feed-post-apagar {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #96909a;
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
-}
-.feed-post-apagar:hover:not(:disabled),
-.feed-post-apagar:focus-visible { background: #fdecec; color: #c0392b; }
-.feed-post-apagar:disabled { opacity: 0.4; cursor: wait; }
 
 /* "Carregar mais" no fim do feed (a API manda 15 publicações por vez) */
 .feed-carregar-mais {
