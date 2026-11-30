@@ -11,6 +11,7 @@ use App\Http\Controllers\ChatController; // Registra os endereços HTTP.
 use App\Http\Controllers\AgendamentoController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PerfilPublicoController;
+use App\Http\Controllers\MinhasTrocasController;
 
 // Este arquivo é incluído por web.php para ter cookies, sessão e proteção CSRF.
 // FRONTEND: as URLs começam em http://localhost:8000/api; consultar docs/usuarios.md.
@@ -38,6 +39,8 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::delete('/me/procurados/{procurado}', [ServicoProcuradoController::class, 'destroy']);
         // Perfil de outra pessoa, só leitura (sem e-mail, bairro ou CEP)
         Route::get('/usuarios/{usuario}', [PerfilPublicoController::class, 'show'])->whereNumber('usuario');
+        // Tela Minhas Trocas: trocas (com status pelos agendamentos) + solicitações recebidas
+        Route::get('/me/trocas', [MinhasTrocasController::class, 'index']);
         // Portfólio do perfil (POST é multipart: imagem + titulo)
         Route::get('/me/portfolio', [PortfolioController::class, 'index']);
         Route::post('/me/portfolio', [PortfolioController::class, 'store']);
