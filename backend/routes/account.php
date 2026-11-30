@@ -25,8 +25,8 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:5,1'); // Limita tentativas de senha.
 
     Route::middleware(['auth:web', 'throttle:60,1', RegistrarAcesso::class])->group(function (): void { // Exige login e limita requisições.
-        // Escritas dos serviços compartilham autenticação, sessão e CSRF do usuário.
-        Route::apiResource('servicos', ServicoController::class)->only(['store', 'update', 'destroy']);
+        // O catálogo também exige sessão para respeitar bloqueios entre usuários.
+        Route::apiResource('servicos', ServicoController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::apiResource('postagens', PostagemController::class)
             ->parameters(['postagens' => 'postagem'])
             ->only(['store', 'update', 'destroy']);

@@ -55,4 +55,23 @@ class SegurancaChatTest extends TestCase
         $this->actingAs($bia)->postJson("/api/conversas/{$match}/mensagens", ['conteudo' => 'Oi'])
             ->assertForbidden();
     }
+
+    public function test_block_hides_profile_and_services_from_discovery(): void
+    {
+        $ana = User::factory()->create();
+        $bia = User::factory()->create();
+        $servicoDaBia = Servico::factory()->create(['usuario_id' => $bia->id]);
+        $match = $this->criarMatch($ana, $bia);
+
+        $this->actingAs($ana)->postJson("/api/conversas/{$match}/bloqueio")->assertCreated();
+
+        $servicosVisiveis = $this->actingAs($ana)->getJson('/api/servicos')
+            ->assertOk()
+            ->json('data');
+        $this->assertNotContains($servicoDaBia->id, collect($servicosVisiveis)->pluck('id')->all());
+        $this->actingAs($ana)->getJson("/api/servicos/{$servicoDaBia->id}")->assertNotFound();
+        $this->actingAs($ana)->getJson("/api/usuarios/{$bia->id}")->assertNotFound();
+        $this->actingAs($ana)->postJson('/api/interesses', ['servico_id' => $servicoDaBia->id])
+            ->assertForbidden();
+    }
 }

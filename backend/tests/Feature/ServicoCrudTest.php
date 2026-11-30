@@ -74,18 +74,20 @@ class ServicoCrudTest extends TestCase
     public function test_catalog_returns_owner_avatar(): void
     {
         $dono = User::factory()->create();
+        $visitante = User::factory()->create();
         $dono->forceFill(['avatar_url' => 'http://localhost/storage/avatares/foto.png'])->save();
         $service = Servico::factory()->for($dono, 'usuario')->create();
 
-        $this->getJson("/api/servicos/{$service->id}")->assertOk()
+        $this->actingAs($visitante)->getJson("/api/servicos/{$service->id}")->assertOk()
             ->assertJsonPath('data.usuario.avatar_url', 'http://localhost/storage/avatares/foto.png');
     }
 
-    public function test_public_catalog_does_not_expose_private_profile_fields(): void
+    public function test_catalog_does_not_expose_private_profile_fields(): void
     {
         $service = Servico::factory()->create();
+        $visitante = User::factory()->create();
         foreach (['/api/servicos' => 'data.0', "/api/servicos/{$service->id}" => 'data'] as $url => $prefix) {
-            $this->getJson($url)->assertOk()
+            $this->actingAs($visitante)->getJson($url)->assertOk()
                 ->assertJsonPath("{$prefix}.usuario.id", $service->usuario_id)
                 ->assertJsonMissingPath("{$prefix}.usuario.email")
                 ->assertJsonMissingPath("{$prefix}.usuario.password")
