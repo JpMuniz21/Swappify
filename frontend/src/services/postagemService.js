@@ -20,3 +20,6 @@ export const criarPostagem = async ({ titulo, conteudo, url_anexo, anexo }) => {
   const resposta = await requisitar("/postagens", "POST", corpo);
   return resposta?.data;
 };
+
+// DELETE /postagens/{id}: só o autor pode apagar (o backend responde 403 para os outros).
+export const excluirPostagem = (id) => requisitar(`/postagens/${id}`, "DELETE");
