@@ -57,11 +57,6 @@ export default function MatchCard({ perfil, animacao }) {
             </svg>
           </div>
         )}
-        {/* overlay com nome e profissao na foto */}
-        <div className="match-card-foto-overlay" aria-hidden="true">
-          <p className="match-card-foto-nome">{nome}</p>
-          <p className="match-card-foto-prof">{profissao}</p>
-        </div>
       </div>
 
       {/* lado direito: informacoes */}
@@ -85,7 +80,7 @@ export default function MatchCard({ perfil, animacao }) {
 
         {servico?.titulo && (
           <div className="match-card-servico">
-            <span className="match-card-servico-rotulo">Oferece</span>
+            <span className="match-card-servico-rotulo">Oferece para troca</span>
             <strong className="match-card-servico-titulo">{servico.titulo}</strong>
             {servico.descricao && <p className="match-card-servico-descricao">{servico.descricao}</p>}
           </div>
