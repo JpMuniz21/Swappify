@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class ChatController extends Controller
 {
@@ -19,7 +20,8 @@ class ChatController extends Controller
         $matches = Troca::with(['usuario1', 'usuario2'])
             ->withCount(['mensagens as nao_lidas' => fn ($q) => $q
                 ->where('remetente_id', '!=', $meuId)
-                ->where('lida', false)])
+                ->where('lida', false)
+                ->whereNull('apagada_em')])
             ->where('status', 'ativo')
             ->where(fn ($query) => $query->where('usuario_1_id', $meuId)->orWhere('usuario_2_id', $meuId))
             ->get();
@@ -47,6 +49,8 @@ class ChatController extends Controller
                 'nao_lidas' => (int) $match->nao_lidas,
                 'ultima_mensagem' => $ultima ? [
                     'conteudo' => $ultima->conteudo,
+                    'foto' => $ultima->anexo_url !== null,
+                    'apagada' => $ultima->apagada_em !== null,
                     'data_envio' => $ultima->data_envio,
                     'minha' => $ultima->remetente_id === $meuId,
                 ] : null,
@@ -65,6 +69,7 @@ class ChatController extends Controller
         $porConversa = Mensagem::query()
             ->where('remetente_id', '!=', $meuId)
             ->where('lida', false)
+            ->whereNull('apagada_em')
             ->whereHas('match', fn ($match) => $match
                 ->where('status', 'ativo')
                 ->where(fn ($q) => $q->where('usuario_1_id', $meuId)->orWhere('usuario_2_id', $meuId)))
@@ -119,15 +124,48 @@ class ChatController extends Controller
             return response()->json(['message' => 'Conversa não encontrada.'], 404);
         }
 
-        $dados = $request->validate(['conteudo' => ['required', 'string', 'max:2000']]);
+        // texto, foto (botão "+") ou os dois; a foto chega como arquivo (multipart)
+        $dados = $request->validate([
+            'conteudo' => ['nullable', 'string', 'max:2000', 'required_without:anexo'],
+            'anexo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+        $anexoUrl = $request->hasFile('anexo')
+            ? asset('storage/'.$request->file('anexo')->store('mensagens', 'public'))
+            : null;
         $mensagem = $match->mensagens()->create([
             'remetente_id' => $request->user()->id,
-            'conteudo' => $dados['conteudo'],
+            'conteudo' => trim($dados['conteudo'] ?? ''),
+            'anexo_url' => $anexoUrl,
             'lida' => false,
             'data_envio' => now(),
         ]);
 
         return response()->json($this->mensagemParaApi($mensagem, $request->user()->id), 201);
+    }
+
+    // DELETE /api/conversas/{idMatch}/mensagens/{mensagem}: só quem enviou apaga.
+    // A mensagem continua na conversa como "Mensagem apagada"; o texto e a foto somem.
+    public function apagar(Request $request, string $idMatch, string $mensagem): JsonResponse
+    {
+        $match = $this->matchDoUsuario($request, $idMatch);
+        if ($match === null) {
+            return response()->json(['message' => 'Conversa não encontrada.'], 404);
+        }
+
+        $alvo = $match->mensagens()->whereKey($mensagem)->first();
+        if ($alvo === null) {
+            return response()->json(['message' => 'Mensagem não encontrada.'], 404);
+        }
+        abort_unless($alvo->remetente_id === $request->user()->id, 403, 'Você só pode apagar as suas mensagens.');
+
+        if ($alvo->apagada_em === null) {
+            if ($alvo->anexo_url && str_contains($alvo->anexo_url, '/storage/mensagens/')) {
+                Storage::disk('public')->delete('mensagens/'.basename($alvo->anexo_url));
+            }
+            $alvo->update(['conteudo' => '', 'anexo_url' => null, 'apagada_em' => now()]);
+        }
+
+        return response()->json($this->mensagemParaApi($alvo->fresh(), $request->user()->id));
     }
 
     private function matchDoUsuario(Request $request, string $idMatch): ?Troca
@@ -147,6 +185,8 @@ class ChatController extends Controller
             'id_match' => $mensagem->match_id,
             'id_remetente' => $mensagem->remetente_id,
             'conteudo' => $mensagem->conteudo,
+            'anexo_url' => $mensagem->anexo_url,
+            'apagada' => $mensagem->apagada_em !== null,
             'data_envio' => $mensagem->data_envio,
             'lida' => $mensagem->lida,
             'minha' => $mensagem->remetente_id === $meuId,

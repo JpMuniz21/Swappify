@@ -73,6 +73,9 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
             ->whereNumber('idMatch');
         Route::post('/conversas/{idMatch}/mensagens', [ChatController::class, 'enviar'])
             ->whereNumber('idMatch');
+        // apagar uma mensagem minha (fica "Mensagem apagada" para os dois)
+        Route::delete('/conversas/{idMatch}/mensagens/{mensagem}', [ChatController::class, 'apagar'])
+            ->whereNumber(['idMatch', 'mensagem']);
         Route::post('/logout', [AccountController::class, 'logout']); // Encerra a sessão atual.
         Route::apiResource('agendamentos', AgendamentoController::class)
             ->parameters(['agendamentos' => 'agendamento'])

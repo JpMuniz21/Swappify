@@ -318,3 +318,238 @@ input:focus-visible {
 .balao__visto--lida {
   color: #4f8fd6;
 }
+
+/* ---- botão "+": menu com Foto e Marcar horário ---- */
+.entrada__mais-area {
+  position: relative;
+}
+
+.entrada__mais {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  line-height: 1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.entrada__mais:hover {
+  background: #ece6f2;
+}
+
+/* vira um "x" quando o menu está aberto */
+.entrada__mais--aberto {
+  transform: rotate(45deg);
+  background: #ece6f2;
+}
+
+.entrada__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  animation: entrada-menu-abrir 0.15s ease-out;
+}
+
+.entrada__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #382b43;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entrada__menu button:hover {
+  background: #f5effc;
+}
+
+@keyframes entrada-menu-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* foto escolhida, antes de enviar */
+.entrada__previa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f5effc;
+  color: #5c5567;
+  font-size: 13px;
+}
+
+.entrada__previa img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.entrada__previa span {
+  flex: 1;
+}
+
+.entrada__previa button {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.entrada__aviso {
+  margin: 6px 16px 0;
+  color: #a3261b;
+  font-size: 13px;
+}
+
+.entrada__enviar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* foto dentro do balão */
+.balao--foto {
+  padding: 6px 6px 8px;
+}
+
+.balao--foto > :not(.balao__foto-botao) {
+  padding-inline: 8px;
+}
+
+.balao__foto-botao {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.balao__foto {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  max-height: 280px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada__mais,
+  .entrada__menu {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ícones do menu do "+" e da prévia (no lugar dos emojis) */
+.entrada__menu-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+}
+
+.contato__previa-icone {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+/* ---- apagar mensagem ---- */
+.balao {
+  position: relative;
+}
+
+/* lixeira ao lado do balão (as minhas ficam à direita, então ela aparece à esquerda) */
+.balao__apagar {
+  position: absolute;
+  top: 50%;
+  left: -38px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #8a8094;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.balao:hover .balao__apagar,
+.balao__apagar:focus-visible {
+  opacity: 1;
+}
+
+.balao__apagar:hover {
+  color: #c0392b;
+}
+
+/* sem mouse (celular): a lixeira fica sempre visível, mais discreta */
+@media (hover: none) {
+  .balao__apagar {
+    opacity: 0.7;
+  }
+}
+
+.balao--apagada {
+  background: transparent;
+  border: 1px dashed #d3cbdb;
+}
+
+.balao__apagada-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a8094;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.contato__previa--apagada {
+  font-style: italic;
+}
+
+/* ponte invisível entre a lixeira e o balão: o mouse passa de um para o outro sem ela sumir */
+.balao__apagar::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: -12px;
+}

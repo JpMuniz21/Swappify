@@ -1,22 +1,62 @@
 import { Fragment, useState, useRef, useEffect } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import TextoComDatas from "../../components/TextoComDatas/TextoComDatas";
 import FotoAmpliada from "../../components/FotoAmpliada/FotoAmpliada";
+import ConfirmarAcao from "../../components/ConfirmarAcao/ConfirmarAcao";
 import {
   listarConversas,
   listarMensagens,
   enviarMensagem,
+  apagarMensagem,
 } from "../../services/chatService";
 import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
 import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia } from "../../utils/datasChat";
+import { chaveDoDia } from "../../services/agendamentoService";
+import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from "../../utils/reduzirImagem";
 import "./chat.css";
 
 const INTERVALO_ATUALIZACAO = 4000; // busca mensagens novas a cada 4 segundos
 const INTERVALO_CONVERSAS = 15000; // atualiza a lista de conversas (não lidas, última mensagem) a cada 15 s
+
+// ícones de traço fino, no mesmo estilo do resto do app (no lugar de emojis)
+const ICONES_CHAT = {
+  camera: (
+    <>
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </>
+  ),
+  agenda: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4M17 3v4M3 11h18" />
+    </>
+  ),
+  lixeira: (
+    <>
+      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+      <path d="M10 11v5M14 11v5" />
+    </>
+  ),
+  proibido: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m5.6 5.6 12.8 12.8" />
+    </>
+  ),
+};
+
+function IconeChat({ tipo, tamanho = 18 }) {
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONES_CHAT[tipo]}
+    </svg>
+  );
+}
 
 function Avatar({ nome = "?", url, tamanho = 32 }) {
   if (url) {
@@ -51,6 +91,27 @@ export default function Chat() {
   const [erro, setErro] = useState("");
 
   const fimDasMensagens = useRef(null);
+  const navigate = useNavigate();
+  // botão "+": menu com Foto e Marcar horário
+  const [menuMais, setMenuMais] = useState(false);
+  const [anexo, setAnexo] = useState(null); // foto escolhida, ainda não enviada
+  const [previaAnexo, setPreviaAnexo] = useState(null);
+  const [avisoEntrada, setAvisoEntrada] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [fotoDaMensagem, setFotoDaMensagem] = useState(null); // foto de uma mensagem, ampliada
+  const [apagando, setApagando] = useState(null); // mensagem minha a confirmar a exclusão
+  const inputFotoRef = useRef(null);
+  const menuMaisRef = useRef(null);
+
+  // fecha o menu do "+" ao clicar fora dele
+  useEffect(() => {
+    if (!menuMais) return undefined;
+    function aoClicar(e) {
+      if (!menuMaisRef.current?.contains(e.target)) setMenuMais(false);
+    }
+    document.addEventListener("mousedown", aoClicar);
+    return () => document.removeEventListener("mousedown", aoClicar);
+  }, [menuMais]);
   // conversas atuais, para o efeito das mensagens saber se a conversa aberta tinha não lidas
   const conversasRef = useRef(conversas);
   useEffect(() => { conversasRef.current = conversas; }, [conversas]);
@@ -93,10 +154,12 @@ export default function Chat() {
         // só atualiza se mudou (evita rolar a tela sem necessidade); conta também quantas
         // foram lidas, para o ✓✓ aparecer quando a outra pessoa ler
         const lidas = (lista) => lista.filter((m) => m.lida).length;
+        const apagadas = (lista) => lista.filter((m) => m.apagada).length;
         setMensagens((atual) =>
           atual.length === nova.length &&
           atual.at(-1)?.id_mensagem === nova.at(-1)?.id_mensagem &&
-          lidas(atual) === lidas(nova)
+          lidas(atual) === lidas(nova) &&
+          apagadas(atual) === apagadas(nova)
             ? atual
             : nova
         );
@@ -139,17 +202,65 @@ export default function Chat() {
   // enquanto as novas chegam (o efeito acima busca as da conversa nova)
   function abrirConversa(idMatch) {
     if (idMatch === conversaAtivaId) return;
+    removerAnexo();
     setMensagens([]);
     setConversaAtivaId(idMatch);
   }
 
+  function escolherFoto(e) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = "";
+    setMenuMais(false);
+    if (!arquivo) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type)) {
+      setAvisoEntrada("Escolha uma imagem JPG, PNG ou WEBP.");
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAXIMO_ORIGINAL) {
+      setAvisoEntrada(`A imagem deve ter no máximo ${TEXTO_TAMANHO_MAXIMO}.`);
+      return;
+    }
+    removerAnexo();
+    setAvisoEntrada("");
+    setAnexo(arquivo);
+    setPreviaAnexo(URL.createObjectURL(arquivo));
+  }
+
+  function removerAnexo() {
+    if (previaAnexo) URL.revokeObjectURL(previaAnexo);
+    setAnexo(null);
+    setPreviaAnexo(null);
+  }
+
+  // "Marcar horário": abre a agenda com o formulário de novo agendamento já nesta troca
+  function marcarHorario() {
+    setMenuMais(false);
+    navigate(`/agendamentos?data=${chaveDoDia(new Date())}&match=${conversaAtivaId}`);
+  }
+
+  async function confirmarApagar() {
+    const alvo = apagando;
+    setApagando(null);
+    try {
+      const atualizada = await apagarMensagem(conversaAtivaId, alvo.id_mensagem);
+      setMensagens((atual) => atual.map((m) => (m.id_mensagem === alvo.id_mensagem ? { ...m, ...atualizada } : m)));
+    } catch (e) {
+      console.error("Erro ao apagar:", e.message);
+      setAvisoEntrada("Não foi possível apagar a mensagem. Tente novamente.");
+    }
+  }
+
   async function enviar() {
     const limpo = texto.trim();
-    if (!limpo || !conversaAtivaId) return;
+    if ((!limpo && !anexo) || !conversaAtivaId || enviando) return;
 
+    const fotoEnviada = anexo;
+    setEnviando(true);
+    setAvisoEntrada("");
     setTexto("");
     try {
-      const nova = await enviarMensagem(conversaAtivaId, limpo);
+      const nova = await enviarMensagem(conversaAtivaId, limpo, fotoEnviada);
+      removerAnexo();
       setMensagens((atual) =>
         atual.some((m) => m.id_mensagem === nova.id_mensagem)
           ? atual
@@ -158,6 +269,9 @@ export default function Chat() {
     } catch (e) {
       console.error("Erro ao enviar:", e.message);
       setTexto(limpo); // devolve o texto para tentar de novo
+      setAvisoEntrada(fotoEnviada ? "Não foi possível enviar a foto. Tente novamente." : "Não foi possível enviar. Tente novamente.");
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -206,9 +320,17 @@ export default function Chat() {
                     </span>
                     <span className="contato__linha">
                       <span className="contato__previa">
-                        {c.ultima_mensagem
-                          ? `${c.ultima_mensagem.minha ? "Você: " : ""}${c.ultima_mensagem.conteudo}`
-                          : "Vocês deram match! Diga oi 👋"}
+                        {c.ultima_mensagem?.apagada ? (
+                          <span className="contato__previa--apagada">Mensagem apagada</span>
+                        ) : c.ultima_mensagem ? (
+                          <>
+                            {c.ultima_mensagem.minha ? "Você: " : ""}
+                            {c.ultima_mensagem.foto && <span className="contato__previa-icone"><IconeChat tipo="camera" tamanho={13} /></span>}
+                            {c.ultima_mensagem.foto ? c.ultima_mensagem.conteudo || "Foto" : c.ultima_mensagem.conteudo}
+                          </>
+                        ) : (
+                          "Vocês deram match! Diga oi."
+                        )}
                       </span>
                       {c.nao_lidas > 0 && (
                         <span className="contato__contador" aria-label={`${c.nao_lidas} não lidas`}>
@@ -282,12 +404,42 @@ export default function Chat() {
                         <span>{rotuloDoDia(m.data_envio)}</span>
                       </div>
                     )}
-                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro")}>
-                      <TextoComDatas
-                        texto={m.conteudo}
-                        matchId={conversaAtivaId}
-                        enviadaEm={m.data_envio}
-                      />
+                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro") + (m.anexo_url ? " balao--foto" : "") + (m.apagada ? " balao--apagada" : "")}>
+                      {/* apagar: só nas minhas (aparece ao passar o mouse; no celular fica sempre visível) */}
+                      {m.minha && !m.apagada && (
+                        <button
+                          type="button"
+                          className="balao__apagar"
+                          onClick={() => setApagando(m)}
+                          aria-label="Apagar mensagem"
+                          title="Apagar mensagem"
+                        >
+                          <IconeChat tipo="lixeira" tamanho={15} />
+                        </button>
+                      )}
+                      {m.apagada && (
+                        <span className="balao__apagada-texto">
+                          <IconeChat tipo="proibido" tamanho={14} />
+                          {m.minha ? "Você apagou esta mensagem" : "Mensagem apagada"}
+                        </span>
+                      )}
+                      {m.anexo_url && (
+                        <button
+                          type="button"
+                          className="foto-clicavel balao__foto-botao"
+                          onClick={() => setFotoDaMensagem(m.anexo_url)}
+                          aria-label="Ampliar foto"
+                        >
+                          <img src={m.anexo_url} alt="Foto enviada na conversa" className="balao__foto" loading="lazy" />
+                        </button>
+                      )}
+                      {m.conteudo && (
+                        <TextoComDatas
+                          texto={m.conteudo}
+                          matchId={conversaAtivaId}
+                          enviadaEm={m.data_envio}
+                        />
+                      )}
                       <span className="balao__hora">
                         {horaCurta(m.data_envio)}
                         {/* nas minhas: ✓ enviada, ✓✓ lida */}
@@ -307,8 +459,56 @@ export default function Chat() {
                 <div ref={fimDasMensagens} />
               </div>
 
+              {previaAnexo && (
+                <div className="entrada__previa">
+                  <img src={previaAnexo} alt="Foto escolhida" />
+                  <span>Foto pronta para enviar. Escreva uma legenda se quiser.</span>
+                  <button type="button" onClick={removerAnexo} aria-label="Remover foto">✕</button>
+                </div>
+              )}
+              {avisoEntrada && <p className="entrada__aviso" role="alert">{avisoEntrada}</p>}
+
+              {apagando && (
+                <ConfirmarAcao
+                  titulo="Apagar mensagem?"
+                  mensagem={apagando.anexo_url
+                    ? "A mensagem e a foto somem para vocês dois. No lugar fica o aviso de mensagem apagada."
+                    : "A mensagem some para vocês dois. No lugar fica o aviso de mensagem apagada."}
+                  rotuloConfirmar="Apagar"
+                  perigo
+                  onConfirmar={confirmarApagar}
+                  onCancelar={() => setApagando(null)}
+                />
+              )}
+
+              {fotoDaMensagem && (
+                <FotoAmpliada src={fotoDaMensagem} alt="Foto enviada na conversa" onClose={() => setFotoDaMensagem(null)} />
+              )}
+
               <div className="janela__entrada">
-                <button className="entrada__mais" aria-label="Anexar">+</button>
+                <div className="entrada__mais-area" ref={menuMaisRef}>
+                  <button
+                    type="button"
+                    className={"entrada__mais" + (menuMais ? " entrada__mais--aberto" : "")}
+                    aria-label="Mais opções"
+                    aria-expanded={menuMais}
+                    aria-haspopup="menu"
+                    onClick={() => setMenuMais((aberto) => !aberto)}
+                  >
+                    +
+                  </button>
+                  {menuMais && (
+                    <div className="entrada__menu" role="menu">
+                      <button type="button" role="menuitem" onClick={() => inputFotoRef.current?.click()}>
+                        <span className="entrada__menu-icone"><IconeChat tipo="camera" /></span> Foto
+                      </button>
+                      <button type="button" role="menuitem" onClick={marcarHorario}>
+                        <span className="entrada__menu-icone"><IconeChat tipo="agenda" /></span> Marcar horário
+                      </button>
+                    </div>
+                  )}
+                  <input ref={inputFotoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} hidden />
+                </div>
                 <input
                   type="text"
                   placeholder="Digite aqui sua mensagem..."
@@ -316,7 +516,7 @@ export default function Chat() {
                   onChange={(e) => setTexto(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && enviar()}
                 />
-                <button className="entrada__enviar" onClick={enviar} aria-label="Enviar mensagem">
+                <button className="entrada__enviar" onClick={enviar} aria-label="Enviar mensagem" disabled={enviando}>
                   ➤
                 </button>
               </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers; // Localiza esta classe no conjunto de controlle
 
 use App\Models\User; // Representa a tabela users; a conexão vem do .env.
 use App\Models\Localizacao;
+use App\Models\Mensagem;
 use Illuminate\Http\JsonResponse; // Define respostas com corpo JSON.
 use Illuminate\Http\Request; // Dá acesso aos dados enviados e à sessão.
 use Illuminate\Support\Facades\Auth; // Usa a autenticação por sessão do Laravel.
@@ -186,6 +187,16 @@ class AccountController extends Controller
         }
         foreach ($user->postagens()->whereNotNull('url_anexo')->pluck('url_anexo') as $url) {
             $arquivos[] = ['postagens', $url];
+        }
+        // fotos do chat: as conversas da conta somem junto (cascata), das duas pessoas
+        $fotosDoChat = Mensagem::query()
+            ->whereNotNull('anexo_url')
+            ->whereHas('match', fn ($match) => $match
+                ->where('usuario_1_id', $user->id)
+                ->orWhere('usuario_2_id', $user->id))
+            ->pluck('anexo_url');
+        foreach ($fotosDoChat as $url) {
+            $arquivos[] = ['mensagens', $url];
         }
 
         return $arquivos;
