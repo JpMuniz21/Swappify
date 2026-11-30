@@ -25,12 +25,14 @@ class PostagemController extends Controller
     // ?categoria=Culinária   categoria escolhida ao postar (coluna "categoria")
     // ?cidade=Fortaleza      cidade do perfil do autor
     // ?atendimento=Online    tipo de atendimento da disponibilidade do autor
+    // ?busca=manicure        título, texto, categoria, nome ou profissão do autor
     public function index(Request $request): AnonymousResourceCollection
     {
         $filtros = $request->validate([
             'categoria' => ['nullable', 'string', 'max:120'],
             'cidade' => ['nullable', 'string', 'max:50'],
             'atendimento' => ['nullable', Rule::in(array_keys(self::FILTRO_ATENDIMENTO))],
+            'busca' => ['nullable', 'string', 'max:120'],
         ]);
 
         return PostagemResource::collection(
@@ -46,6 +48,20 @@ class PostagemController extends Controller
                     'usuario',
                     fn ($autor) => $autor->whereIn('disponibilidade->atendimentos', self::FILTRO_ATENDIMENTO[$atendimento])
                 ))
+                ->when($filtros['busca'] ?? null, function ($q, $busca): void {
+                    $termo = '%'.strtolower($busca).'%';
+
+                    $q->where(function ($pesquisa) use ($termo): void {
+                        $pesquisa
+                            ->whereRaw('LOWER(titulo) LIKE ?', [$termo])
+                            ->orWhereRaw('LOWER(conteudo) LIKE ?', [$termo])
+                            ->orWhereRaw('LOWER(categoria) LIKE ?', [$termo])
+                            ->orWhereHas('usuario', fn ($autor) => $autor
+                                ->whereRaw('LOWER(name) LIKE ?', [$termo])
+                                ->orWhereRaw('LOWER(profession) LIKE ?', [$termo])
+                            );
+                    });
+                })
                 ->orderByDesc('data_publicacao')
                 ->orderByDesc('id')
                 ->paginate(15)

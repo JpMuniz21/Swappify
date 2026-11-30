@@ -2,11 +2,12 @@ import { requisitar } from './authService';
 
 // GET /postagens é público e paginado (15 por página): { data: [...], meta, links }.
 // Filtros opcionais, feitos no servidor: categoria, cidade (do autor) e atendimento (Presencial/Online).
-export const listarPostagens = async ({ pagina = 1, categoria, cidade, atendimento } = {}) => {
+export const listarPostagens = async ({ pagina = 1, categoria, cidade, atendimento, busca } = {}) => {
   const params = new URLSearchParams({ page: String(pagina) });
   if (categoria) params.set('categoria', categoria);
   if (cidade) params.set('cidade', cidade);
   if (atendimento) params.set('atendimento', atendimento);
+  if (busca) params.set('busca', busca);
 
   const resposta = await requisitar(`/postagens?${params}`);
   const meta = resposta?.meta;

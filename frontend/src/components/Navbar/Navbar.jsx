@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo-swappify-clara.svg';
 import defaultAvatar from '../../assets/avatar-padrao.svg';
 import NotificacoesModal from '../NotificacoesModal/NotificacoesModal';
@@ -7,7 +7,9 @@ import { listarNotificacoes, lerIdsLidos, salvarIdsLidos } from '../../services/
 import './Navbar.css';
 
 export default function Navbar({ usuario, onLogout, onEditProfile }) {
+  const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [busca, setBusca] = useState('');
   const menuRef = useRef(null);
 
   const [notifAberto, setNotifAberto] = useState(false);
@@ -74,6 +76,12 @@ export default function Navbar({ usuario, onLogout, onEditProfile }) {
  const primeiroNome = usuario?.name ? usuario.name.trim().split(' ')[0] : 'Perfil';
   const avatarUrl = usuario?.avatar_url || defaultAvatar;
 
+  function pesquisar(evento) {
+    evento.preventDefault();
+    const termo = busca.trim();
+    navigate(termo ? `/feed?busca=${encodeURIComponent(termo)}` : '/feed');
+  }
+
   return (
     <header className="navbar" role="banner">
       <Link to="/feed" className="navbar-logo-link" aria-label="Swappify Página Inicial">
@@ -81,27 +89,31 @@ export default function Navbar({ usuario, onLogout, onEditProfile }) {
         <span className="navbar-logo-text">Swappify</span>
       </Link>
 
-      <div className="navbar-search-container">
+      <form className="navbar-search-container" onSubmit={pesquisar} role="search">
         <input
           type="search"
           className="navbar-search-input"
           placeholder="Buscar por serviço ou nome"
           aria-label="Buscar serviços ou profissionais"
+          value={busca}
+          onChange={(evento) => setBusca(evento.target.value)}
         />
-        <svg
-          className="navbar-search-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-      </div>
+        <button type="submit" className="navbar-search-button" aria-label="Pesquisar">
+          <svg
+            className="navbar-search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+      </form>
 
       <div className="navbar-actions">
         {/* Mensagens, Favoritos e Match ficam na barra lateral (BarraLateral); aqui só o que é global */}

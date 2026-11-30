@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
@@ -81,6 +81,7 @@ function lerFiltrosRecolhidos() {
 
 export default function Feed() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { usuario } = useOutletContext() ?? {};
   const [texto, setTexto] = useState('');
   const [servicoSelecionado, setServicoSelecionado] = useState('');
@@ -113,12 +114,13 @@ export default function Feed() {
   const [postParaApagar, setPostParaApagar] = useState(null);
   const [minhasCurtidas, setMinhasCurtidas] = useState(() => new Set());
   const [apagandoId, setApagandoId] = useState(null);
+  const busca = searchParams.get('busca')?.trim() ?? '';
 
   // recarrega do zero sempre que os filtros aplicados mudam
   // ("carregando" é ligado por quem muda os filtros, em aplicarFiltros)
   useEffect(() => {
     let ativo = true;
-    listarPostagens({ categoria: aplicados.servico, cidade: aplicados.cidade, atendimento: aplicados.atendimento })
+    listarPostagens({ categoria: aplicados.servico, cidade: aplicados.cidade, atendimento: aplicados.atendimento, busca })
       .then(({ postagens, temMais: haMais }) => {
         if (!ativo) return;
         setPosts(postagens.map(paraPost));
@@ -128,7 +130,7 @@ export default function Feed() {
       .catch(() => { if (ativo) setAviso('Não foi possível carregar as publicações.'); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
-  }, [aplicados]);
+  }, [aplicados, busca]);
 
   // ids dos posts que eu curti: carregado uma vez, vale para todas as páginas e filtros
   // (se falhar, o feed aparece mesmo assim, só sem marcar o botão de curtir)
@@ -163,6 +165,12 @@ export default function Feed() {
     aplicarFiltros(FILTROS);
   }
 
+  function limparBusca() {
+    const novosParametros = new URLSearchParams(searchParams);
+    novosParametros.delete('busca');
+    setSearchParams(novosParametros);
+  }
+
   async function carregarMais() {
     setCarregandoMais(true);
     try {
@@ -171,6 +179,7 @@ export default function Feed() {
         categoria: aplicados.servico,
         cidade: aplicados.cidade,
         atendimento: aplicados.atendimento,
+        busca,
       });
       // ignora repetidos (um post novo no topo empurra os outros uma posição para a próxima página)
       setPosts(atual => {
@@ -303,7 +312,7 @@ export default function Feed() {
     }
   }
 
-  const filtrosAtivos = Object.keys(FILTROS).filter(campo => aplicados[campo]).length;
+  const filtrosAtivos = Object.keys(FILTROS).filter(campo => aplicados[campo]).length + (busca ? 1 : 0);
 
   return (
     <div className="feed-page">
@@ -313,6 +322,13 @@ export default function Feed() {
 
         <main className="feed-main" aria-label="Publicações">
           <h1 className="feed-sr-only">Feed de serviços</h1>
+
+          {busca && (
+            <div className="feed-busca-ativa" role="status">
+              Resultados para “{busca}”
+              <button type="button" onClick={limparBusca}>Limpar busca</button>
+            </div>
+          )}
 
           <form className="feed-composer" onSubmit={publicar}>
             <label className="feed-sr-only" htmlFor="feed-texto">Faça uma postagem</label>
