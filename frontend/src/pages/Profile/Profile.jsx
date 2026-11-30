@@ -197,6 +197,8 @@ export default function Profile() {
   const [formDisponibilidade, setFormDisponibilidade] = useState(DISPONIBILIDADE_VAZIA);
   const [salvandoDisponibilidade, setSalvandoDisponibilidade] = useState(false);
   const [erroDisponibilidade, setErroDisponibilidade] = useState('');
+  const [destacandoDisponibilidade, setDestacandoDisponibilidade] = useState(false);
+  const disponibilidadeRef = useRef(null);
 
    const [formPerfil, setFormPerfil] = useState({
     name: DADOS_INICIAIS_FIGMA.name,
@@ -527,6 +529,15 @@ export default function Profile() {
     setModoEdicaoDisponibilidade(true);
   }
 
+  // A disponibilidade fica mais abaixo no perfil. O atalho do cartão leva a pessoa
+  // até o formulário e dá um destaque visual para deixar claro que ele foi aberto.
+  function abrirDisponibilidadePeloCartao() {
+    handleAbrirEdicaoDisponibilidade();
+    disponibilidadeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setDestacandoDisponibilidade(true);
+    window.setTimeout(() => setDestacandoDisponibilidade(false), 1200);
+  }
+
   function handleCancelarEdicaoDisponibilidade() {
     setFormDisponibilidade({ ...disponibilidade });
     setModoEdicaoDisponibilidade(false);
@@ -734,7 +745,7 @@ export default function Profile() {
             onCompletar={{
               foto: () => inputFotoRef.current?.click(),
               servico: () => setModalOferecoAberto(true),
-              disponibilidade: handleAbrirEdicaoDisponibilidade,
+              disponibilidade: abrirDisponibilidadePeloCartao,
               cidade: abrirEdicaoPerfil,
             }}
           />
@@ -1270,7 +1281,11 @@ export default function Profile() {
             </div>
             <div className="perfil-grade-coluna">
               {/* secao disponibilidade */}
-              <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
+              <section
+                ref={disponibilidadeRef}
+                className={`perfil-disponibilidade-secao${destacandoDisponibilidade ? ' perfil-disponibilidade-secao--destaque' : ''}`}
+                aria-label="Disponibilidade"
+              >
                 <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
 
                 {!disponibilidadePreenchida && !modoEdicaoDisponibilidade ? (
