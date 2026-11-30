@@ -584,6 +584,23 @@ input:focus-visible {
   flex: 1;
 }
 
+/* menu de denúncia e bloqueio no cabeçalho da conversa */
+.janela__seguranca { position: relative; flex-shrink: 0; }
+.janela__seguranca-botao { display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.janela__seguranca-botao:hover, .janela__seguranca-botao[aria-expanded="true"] { background: rgba(255, 255, 255, .16); }
+.janela__seguranca-menu { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; min-width: 180px; padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 8px 22px rgba(31, 19, 41, .22); }
+.janela__seguranca-menu button { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 7px; background: transparent; color: #403747; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.janela__seguranca-menu button:hover { background: #f3edf8; }
+.janela__seguranca-menu .janela__seguranca-bloquear { color: #a52d27; }
+.chat-aviso-seguranca { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 16px 0; padding: 9px 12px; border-radius: 9px; background: #eee4f7; color: #583674; font-size: 13px; }
+.chat-aviso-seguranca button { border: 0; background: transparent; color: inherit; font-size: 19px; cursor: pointer; }
+.denuncia-texto { margin: 0; color: #675c70; font-size: .9rem; line-height: 1.45; }
+.denuncia-campo { display: flex; flex-direction: column; gap: 6px; color: #453a4d; font-size: .88rem; font-weight: 600; }
+.denuncia-campo select, .denuncia-campo textarea { width: 100%; box-sizing: border-box; border: 1px solid #d8d0df; border-radius: 9px; padding: 10px; color: #352b3c; font: inherit; font-size: .9rem; font-weight: 400; }
+.denuncia-campo textarea { resize: vertical; }
+.denuncia-enviar { border: 0; border-radius: 999px; background: #7a469e; color: #fff; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.denuncia-enviar:disabled { cursor: wait; opacity: .55; }
+
 .janela__topo-nome,
 .janela__topo-textos > span:first-child {
   overflow: hidden;

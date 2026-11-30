@@ -24,3 +24,9 @@ export const listarNaoLidas = () => requisitar("/me/mensagens/nao-lidas");
 // Apagar uma mensagem minha: ela fica como "Mensagem apagada" para os dois.
 export const apagarMensagem = (idMatch, idMensagem) =>
   requisitar(`/conversas/${idMatch}/mensagens/${idMensagem}`, "DELETE");
+
+export const denunciarUsuario = (idMatch, dados) =>
+  requisitar(`/conversas/${idMatch}/denuncias`, "POST", dados);
+
+export const bloquearUsuario = (idMatch) =>
+  requisitar(`/conversas/${idMatch}/bloqueio`, "POST");

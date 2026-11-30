@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mensagem;
+use App\Models\Bloqueio;
 use App\Models\Troca;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,21 @@ class ChatController extends Controller
             ->where('status', 'ativo')
             ->where(fn ($query) => $query->where('usuario_1_id', $meuId)->orWhere('usuario_2_id', $meuId))
             ->get();
+
+        // Se qualquer participante bloqueou o outro, a conversa deixa de aparecer para os dois.
+        $bloqueados = Bloqueio::query()
+            ->where('bloqueador_id', $meuId)
+            ->orWhere('bloqueado_id', $meuId)
+            ->get(['bloqueador_id', 'bloqueado_id'])
+            ->map(fn (Bloqueio $bloqueio) => $bloqueio->bloqueador_id === $meuId
+                ? $bloqueio->bloqueado_id
+                : $bloqueio->bloqueador_id)
+            ->all();
+        $matches = $matches->filter(fn (Troca $match) => ! in_array(
+            $match->usuario_1_id === $meuId ? $match->usuario_2_id : $match->usuario_1_id,
+            $bloqueados,
+            true
+        ))->values();
 
         // última mensagem de cada conversa (uma consulta só)
         $ultimas = Mensagem::query()
@@ -105,6 +121,9 @@ class ChatController extends Controller
         if ($match === null) {
             return response()->json(['message' => 'Conversa não encontrada.'], 404);
         }
+        if ($this->conversaBloqueada($match, $request->user()->id)) {
+            return response()->json(['message' => 'Esta conversa está bloqueada.'], 403);
+        }
 
         Mensagem::where('match_id', $match->id)
             ->where('remetente_id', '!=', $request->user()->id)
@@ -127,6 +146,9 @@ class ChatController extends Controller
         $match = $this->matchDoUsuario($request, $idMatch);
         if ($match === null) {
             return response()->json(['message' => 'Conversa não encontrada.'], 404);
+        }
+        if ($this->conversaBloqueada($match, $request->user()->id)) {
+            return response()->json(['message' => 'Esta conversa está bloqueada.'], 403);
         }
 
         // texto, foto (botão "+") ou os dois; a foto chega como arquivo (multipart)
@@ -196,5 +218,17 @@ class ChatController extends Controller
             'lida' => $mensagem->lida,
             'minha' => $mensagem->remetente_id === $meuId,
         ];
+    }
+
+    private function conversaBloqueada(Troca $match, int $meuId): bool
+    {
+        $outroId = $match->usuario_1_id === $meuId ? $match->usuario_2_id : $match->usuario_1_id;
+
+        return Bloqueio::query()
+            ->where(fn ($query) => $query
+                ->where('bloqueador_id', $meuId)->where('bloqueado_id', $outroId)
+                ->orWhere(fn ($inverso) => $inverso
+                    ->where('bloqueador_id', $outroId)->where('bloqueado_id', $meuId)))
+            ->exists();
     }
 }
