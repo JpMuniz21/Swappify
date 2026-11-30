@@ -36,3 +36,13 @@ export function rotuloDoDia(iso) {
 export function mesmoDia(a, b) {
   return inicioDoDia(new Date(a)).getTime() === inicioDoDia(new Date(b)).getTime();
 }
+
+// Status de atividade (vem do backend em faixas, sem o horário exato)
+const ROTULOS_ATIVIDADE = {
+  online: 'Online agora',
+  hoje: 'Ativo hoje',
+  semana: 'Ativo esta semana',
+  antigo: 'Ativo há mais de uma semana',
+};
+
+export const rotuloAtividade = (atividade) => ROTULOS_ATIVIDADE[atividade] ?? '';
