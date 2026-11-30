@@ -1,19 +1,22 @@
 import { requisitar } from './authService';
 
 // GET /postagens é público e paginado (15 por página): { data: [...], meta, links }.
-// Filtros opcionais, feitos no servidor: categoria, cidade (do autor) e atendimento (Presencial/Online).
-export const listarPostagens = async ({ pagina = 1, categoria, cidade, atendimento, busca } = {}) => {
+// Filtros opcionais, feitos no servidor: categoria, cidade (do autor), atendimento (Presencial/Online),
+// busca e usuario (publicações de uma pessoa, no perfil).
+export const listarPostagens = async ({ pagina = 1, categoria, cidade, atendimento, busca, usuario } = {}) => {
   const params = new URLSearchParams({ page: String(pagina) });
   if (categoria) params.set('categoria', categoria);
   if (cidade) params.set('cidade', cidade);
   if (atendimento) params.set('atendimento', atendimento);
   if (busca) params.set('busca', busca);
+  if (usuario) params.set('usuario', usuario);
 
   const resposta = await requisitar(`/postagens?${params}`);
   const meta = resposta?.meta;
   return {
     postagens: resposta?.data ?? [],
     temMais: Boolean(meta && meta.current_page < meta.last_page),
+    total: meta?.total ?? 0,
   };
 };
 

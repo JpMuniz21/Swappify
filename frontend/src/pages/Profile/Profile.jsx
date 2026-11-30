@@ -13,6 +13,7 @@ import {
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { adicionarFotoPortfolio, editarFotoPortfolio, removerFotoPortfolio } from '../../services/portfolioService';
 import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import './Profile.css';
@@ -186,6 +187,7 @@ export default function Profile() {
 
   // resumo das avaliações recebidas ({ media, total }), vindo da seção de avaliações
   const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
+  const [publicacoesAbertas, setPublicacoesAbertas] = useState(false);
 
   // disponibilidade e modo de edicao
   const [disponibilidadePreenchida, setDisponibilidadePreenchida] = useState(false);
@@ -804,6 +806,17 @@ export default function Profile() {
                 </svg>
                 Editar perfil
               </button>
+              <button
+                type="button"
+                className="perfil-btn-publicacoes"
+                onClick={() => setPublicacoesAbertas(true)}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M7 8h10M7 12h10M7 16h6" />
+                </svg>
+                Ver minhas publicações
+              </button>
             </div>
 
             {/* metricas e sobre mim */}
@@ -1233,291 +1246,306 @@ export default function Profile() {
             )}
           </section>
 
-          {/* secao avaliacoes (estilo loja online: média, barras por nota e comentários) */}
-          <AvaliacoesPerfil usuarioId={usuario.id} proprio onResumo={setResumoAvaliacoes} />
+          {/* layout do Figma: avaliações à esquerda, disponibilidade à direita */}
+          <div className="perfil-grade-avaliacoes">
+            <div className="perfil-grade-coluna">
+              <AvaliacoesPerfil usuarioId={usuario.id} proprio onResumo={setResumoAvaliacoes} previa />
+            </div>
+            <div className="perfil-grade-coluna">
+              {/* secao disponibilidade */}
+              <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
+                <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
 
-          {/* secao disponibilidade */}
-          <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
-            <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
+                {!disponibilidadePreenchida && !modoEdicaoDisponibilidade ? (
+                  /* estado vazio inicial */
+                  <>
+                    <div
+                      className="perfil-disponibilidade-card-vazio"
+                      onClick={handleAbrirEdicaoDisponibilidade}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAbrirEdicaoDisponibilidade()}
+                      title="Clique para inserir sua disponibilidade"
+                    >
+                      <p className="perfil-disponibilidade-vazio-texto">
+                        Informe aqui seus dias, horários disponíveis e se o atendimento será online, presencial ou ambos.
+                      </p>
+                    </div>
+                    {/* abre o formulário (o "Salvar" de verdade fica dentro dele) */}
+                    <button
+                      type="button"
+                      className="perfil-disponibilidade-btn-salvar"
+                      onClick={handleAbrirEdicaoDisponibilidade}
+                    >
+                      Preencher disponibilidade
+                    </button>
+                  </>
+                ) : modoEdicaoDisponibilidade ? (
+                  /* formulario de insercao de disponibilidade */
+                  <>
+                    <div className="perfil-disponibilidade-card-preenchido perfil-disponibilidade-card-editando">
+                      <div className="disponibilidade-card-edit-header">
+                        <span className="disponibilidade-edit-badge">Inserir disponibilidade</span>
+                        {disponibilidadePreenchida && (
+                          <button
+                            type="button"
+                            className="disponibilidade-btn-cancelar-topo"
+                            onClick={handleCancelarEdicaoDisponibilidade}
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                      </div>
 
-            {!disponibilidadePreenchida && !modoEdicaoDisponibilidade ? (
-              /* estado vazio inicial */
-              <>
-                <div
-                  className="perfil-disponibilidade-card-vazio"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAbrirEdicaoDisponibilidade()}
-                  title="Clique para inserir sua disponibilidade"
-                >
-                  <p className="perfil-disponibilidade-vazio-texto">
-                    Informe aqui seus dias, horários disponíveis e se o atendimento será online, presencial ou ambos.
-                  </p>
-                </div>
-                {/* abre o formulário (o "Salvar" de verdade fica dentro dele) */}
-                <button
-                  type="button"
-                  className="perfil-disponibilidade-btn-salvar"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                >
-                  Preencher disponibilidade
-                </button>
-              </>
-            ) : modoEdicaoDisponibilidade ? (
-              /* formulario de insercao de disponibilidade */
-              <>
-                <div className="perfil-disponibilidade-card-preenchido perfil-disponibilidade-card-editando">
-                  <div className="disponibilidade-card-edit-header">
-                    <span className="disponibilidade-edit-badge">Inserir disponibilidade</span>
-                    {disponibilidadePreenchida && (
+                      {/* dias disponiveis */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                            <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
+                            <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
+                            <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
+                            <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-dias-input" className="disponibilidade-item-titulo">Dias disponíveis</label>
+                          <input
+                            id="disp-dias-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.dias}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, dias: e.target.value })}
+                            placeholder="Ex: Segunda a Sexta"
+                            maxLength={100}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {/* horarios */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="13" r="8" />
+                            <polyline points="12 9 12 13 15 15" />
+                            <line x1="5" y1="3" x2="2" y2="6" />
+                            <line x1="19" y1="3" x2="22" y2="6" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-horarios-input" className="disponibilidade-item-titulo">Horários</label>
+                          <input
+                            id="disp-horarios-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.horarios}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, horarios: e.target.value })}
+                            placeholder="Ex: 09:00 hrs às 12:00hrs | 14:00hrs às 17:00 hrs"
+                            maxLength={150}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {/* atendimentos */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="12" rx="2" />
+                            <line x1="2" y1="20" x2="22" y2="20" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-atendimentos-select" className="disponibilidade-item-titulo">Atendimentos</label>
+                          <select
+                            id="disp-atendimentos-select"
+                            className="disponibilidade-item-select"
+                            value={formDisponibilidade.atendimentos}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, atendimentos: e.target.value })}
+                          >
+                            <option value="Presencial">Presencial</option>
+                            <option value="Online">Online</option>
+                            <option value="Online e Presencial">Online e Presencial</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* distancia maxima */}
+                      <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-distancia-input" className="disponibilidade-item-titulo">Distância Máxima</label>
+                          <input
+                            id="disp-distancia-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.distancia}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, distancia: e.target.value })}
+                            placeholder="Ex: Fortaleza e região"
+                            maxLength={100}
+                          />
+                        </div>
+                      </div>
+
+                      {/* mensagem de flexibilidade */}
+                      <div className="disponibilidade-bloco-destaque disponibilidade-bloco-destaque-editavel">
+                        <label htmlFor="disp-mensagem-textarea" className="disponibilidade-destaque-rotulo">
+                          Mensagem sobre flexibilidade
+                        </label>
+                        <textarea
+                          id="disp-mensagem-textarea"
+                          className="disponibilidade-textarea-destaque"
+                          value={formDisponibilidade.mensagem}
+                          onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, mensagem: e.target.value })}
+                          placeholder="Gosto de trabalhar com flexibilidade de horários. Vamos combinar?"
+                          maxLength={240}
+                          rows={2}
+                        />
+                      </div>
+                    </div>
+
+                    {erroDisponibilidade && <p className="perfil-erro" role="alert">{erroDisponibilidade}</p>}
+
+                    {/* acoes de salvar e cancelar */}
+                    <div className="disponibilidade-acoes-botoes">
+                      {disponibilidadePreenchida && (
+                        <button
+                          type="button"
+                          className="perfil-disponibilidade-btn-cancelar"
+                          onClick={handleCancelarEdicaoDisponibilidade}
+                          disabled={salvandoDisponibilidade}
+                        >
+                          Cancelar
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="disponibilidade-btn-cancelar-topo"
-                        onClick={handleCancelarEdicaoDisponibilidade}
+                        className="perfil-disponibilidade-btn-salvar"
+                        onClick={handleSalvarDisponibilidade}
+                        disabled={salvandoDisponibilidade}
                       >
-                        Cancelar
+                        {salvandoDisponibilidade ? 'Salvando...' : 'Salvar'}
                       </button>
-                    )}
-                  </div>
-
-                  {/* dias disponiveis */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                        <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
-                        <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
-                        <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
-                        <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
-                        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
-                      </svg>
                     </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-dias-input" className="disponibilidade-item-titulo">Dias disponíveis</label>
-                      <input
-                        id="disp-dias-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.dias}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, dias: e.target.value })}
-                        placeholder="Ex: Segunda a Sexta"
-                        maxLength={100}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* horarios */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="13" r="8" />
-                        <polyline points="12 9 12 13 15 15" />
-                        <line x1="5" y1="3" x2="2" y2="6" />
-                        <line x1="19" y1="3" x2="22" y2="6" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-horarios-input" className="disponibilidade-item-titulo">Horários</label>
-                      <input
-                        id="disp-horarios-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.horarios}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, horarios: e.target.value })}
-                        placeholder="Ex: 09:00 hrs às 12:00hrs | 14:00hrs às 17:00 hrs"
-                        maxLength={150}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* atendimentos */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="12" rx="2" />
-                        <line x1="2" y1="20" x2="22" y2="20" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-atendimentos-select" className="disponibilidade-item-titulo">Atendimentos</label>
-                      <select
-                        id="disp-atendimentos-select"
-                        className="disponibilidade-item-select"
-                        value={formDisponibilidade.atendimentos}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, atendimentos: e.target.value })}
-                      >
-                        <option value="Presencial">Presencial</option>
-                        <option value="Online">Online</option>
-                        <option value="Online e Presencial">Online e Presencial</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* distancia maxima */}
-                  <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-distancia-input" className="disponibilidade-item-titulo">Distância Máxima</label>
-                      <input
-                        id="disp-distancia-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.distancia}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, distancia: e.target.value })}
-                        placeholder="Ex: Fortaleza e região"
-                        maxLength={100}
-                      />
-                    </div>
-                  </div>
-
-                  {/* mensagem de flexibilidade */}
-                  <div className="disponibilidade-bloco-destaque disponibilidade-bloco-destaque-editavel">
-                    <label htmlFor="disp-mensagem-textarea" className="disponibilidade-destaque-rotulo">
-                      Mensagem sobre flexibilidade
-                    </label>
-                    <textarea
-                      id="disp-mensagem-textarea"
-                      className="disponibilidade-textarea-destaque"
-                      value={formDisponibilidade.mensagem}
-                      onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, mensagem: e.target.value })}
-                      placeholder="Gosto de trabalhar com flexibilidade de horários. Vamos combinar?"
-                      maxLength={240}
-                      rows={2}
-                    />
-                  </div>
-                </div>
-
-                {erroDisponibilidade && <p className="perfil-erro" role="alert">{erroDisponibilidade}</p>}
-
-                {/* acoes de salvar e cancelar */}
-                <div className="disponibilidade-acoes-botoes">
-                  {disponibilidadePreenchida && (
-                    <button
-                      type="button"
-                      className="perfil-disponibilidade-btn-cancelar"
-                      onClick={handleCancelarEdicaoDisponibilidade}
-                      disabled={salvandoDisponibilidade}
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="perfil-disponibilidade-btn-salvar"
-                    onClick={handleSalvarDisponibilidade}
-                    disabled={salvandoDisponibilidade}
-                  >
-                    {salvandoDisponibilidade ? 'Salvando...' : 'Salvar'}
-                  </button>
-                </div>
-              </>
-            ) : (
-              /* estado preenchido salvo */
-              <>
-                <div className="perfil-disponibilidade-card-preenchido">
-                  <div className="disponibilidade-card-topo-acoes">
-                    <button
-                      type="button"
-                      className="perfil-disponibilidade-alterar-btn"
-                      onClick={handleAbrirEdicaoDisponibilidade}
-                      title="Alterar disponibilidade"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                      Alterar
-                    </button>
-                  </div>
-
-                  {/* dias disponiveis */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                        <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
-                        <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
-                        <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
-                        <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
-                        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Dias disponíveis</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.dias}</p>
-                    </div>
-                  </div>
-
-                  {/* horarios */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="13" r="8" />
-                        <polyline points="12 9 12 13 15 15" />
-                        <line x1="5" y1="3" x2="2" y2="6" />
-                        <line x1="19" y1="3" x2="22" y2="6" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Horários</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.horarios}</p>
-                    </div>
-                  </div>
-
-                  {/* atendimentos */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="12" rx="2" />
-                        <line x1="2" y1="20" x2="22" y2="20" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Atendimentos</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.atendimentos}</p>
-                    </div>
-                  </div>
-
-                  {/* distancia maxima (opcional) */}
-                  {disponibilidade.distancia && (
-                    <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
-                      <div className="disponibilidade-icone-wrapper">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                          <circle cx="12" cy="10" r="3" />
-                        </svg>
+                  </>
+                ) : (
+                  /* estado preenchido salvo */
+                  <>
+                    <div className="perfil-disponibilidade-card-preenchido">
+                      <div className="disponibilidade-card-topo-acoes">
+                        <button
+                          type="button"
+                          className="perfil-disponibilidade-alterar-btn"
+                          onClick={handleAbrirEdicaoDisponibilidade}
+                          title="Alterar disponibilidade"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                          </svg>
+                          Alterar
+                        </button>
                       </div>
-                      <div className="disponibilidade-textos">
-                        <h3 className="disponibilidade-item-titulo">Distância Máxima</h3>
-                        <p className="disponibilidade-item-subtitulo">{disponibilidade.distancia}</p>
-                      </div>
-                    </div>
-                  )}
 
-                  {/* mensagem de flexibilidade (opcional) */}
-                  {disponibilidade.mensagem && (
-                    <div className="disponibilidade-bloco-destaque">
-                      <p>{disponibilidade.mensagem}</p>
+                      {/* dias disponiveis */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                            <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
+                            <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
+                            <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
+                            <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Dias disponíveis</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.dias}</p>
+                        </div>
+                      </div>
+
+                      {/* horarios */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="13" r="8" />
+                            <polyline points="12 9 12 13 15 15" />
+                            <line x1="5" y1="3" x2="2" y2="6" />
+                            <line x1="19" y1="3" x2="22" y2="6" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Horários</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.horarios}</p>
+                        </div>
+                      </div>
+
+                      {/* atendimentos */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="12" rx="2" />
+                            <line x1="2" y1="20" x2="22" y2="20" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Atendimentos</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.atendimentos}</p>
+                        </div>
+                      </div>
+
+                      {/* distancia maxima (opcional) */}
+                      {disponibilidade.distancia && (
+                        <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
+                          <div className="disponibilidade-icone-wrapper">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                              <circle cx="12" cy="10" r="3" />
+                            </svg>
+                          </div>
+                          <div className="disponibilidade-textos">
+                            <h3 className="disponibilidade-item-titulo">Distância Máxima</h3>
+                            <p className="disponibilidade-item-subtitulo">{disponibilidade.distancia}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* mensagem de flexibilidade (opcional) */}
+                      {disponibilidade.mensagem && (
+                        <div className="disponibilidade-bloco-destaque">
+                          <p>{disponibilidade.mensagem}</p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </>
-            )}
-          </section>
+                  </>
+                )}
+              </section>
+            </div>
+          </div>
+
+          {publicacoesAbertas && (
+            <PublicacoesPerfil
+              usuarioId={usuario.id}
+              nome={usuario.name}
+              usuario={usuario}
+              proprio
+              onClose={() => setPublicacoesAbertas(false)}
+            />
+          )}
         </section>
       </main>
 

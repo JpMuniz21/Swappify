@@ -139,6 +139,18 @@ class PostagemFiltrosTest extends TestCase
         $this->assertSame('Nail art para noivas', $exemplo->fresh()->titulo); // título intacto
     }
 
+    public function test_filters_by_author_for_profile_posts(): void
+    {
+        $ana = $this->autor('Fortaleza');
+        $bia = $this->autor('Recife');
+        $daAna = $this->postar($ana, 'Design');
+        $this->postar($bia, 'Design');
+        $this->postar($ana, 'Pet', ['status' => 'excluida']); // apagada não aparece
+
+        $this->assertSame([$daAna->id], $this->idsDe("/api/postagens?usuario={$ana->id}"));
+        $this->getJson("/api/postagens?usuario={$ana->id}")->assertJsonPath('meta.total', 1);
+    }
+
     public function test_invalid_service_type_is_rejected(): void
     {
         $this->getJson('/api/postagens?atendimento=Teletransporte')->assertUnprocessable();

@@ -33,12 +33,14 @@ class PostagemController extends Controller
             'cidade' => ['nullable', 'string', 'max:50'],
             'atendimento' => ['nullable', Rule::in(array_keys(self::FILTRO_ATENDIMENTO))],
             'busca' => ['nullable', 'string', 'max:120'],
+            'usuario' => ['nullable', 'integer'], // publicações de uma pessoa (botão "Ver postagens" do perfil)
         ]);
 
         return PostagemResource::collection(
             $this->postagensVisiveis()
                 ->with('usuario.localizacao')
                 ->withCount(['curtidas', 'comentarios']) // curtidas e comentários do card (PR #97)
+                ->when($filtros['usuario'] ?? null, fn ($q, $usuarioId) => $q->where('usuario_id', $usuarioId))
                 ->when($filtros['categoria'] ?? null, fn ($q, $categoria) => $q->where('categoria', $categoria))
                 ->when($filtros['cidade'] ?? null, fn ($q, $cidade) => $q->whereHas(
                     'usuario.localizacao',
