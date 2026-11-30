@@ -314,3 +314,23 @@
   }
 }
 
+
+/* erro ao carregar as trocas */
+.minhas-trocas-erro {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.9rem;
+}
+
+.minhas-trocas-erro button {
+  margin-left: 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

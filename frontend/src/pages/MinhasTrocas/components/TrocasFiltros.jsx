@@ -1,4 +1,4 @@
-import { FILTROS_TROCAS } from '../trocasMock';
+import { FILTROS_TROCAS } from '../trocas';
 import './TrocasFiltros.css';
 
 /**
