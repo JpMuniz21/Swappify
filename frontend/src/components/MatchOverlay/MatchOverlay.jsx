@@ -1,4 +1,5 @@
 ﻿import './MatchOverlay.css';
+import { createPortal } from 'react-dom';
 
 /**
  * Overlay de confirmacao de match.
@@ -8,7 +9,9 @@
 export default function MatchOverlay({ perfil, pendente = false, onConversar, onContinuar }) {
   if (!perfil) return null;
 
-  return (
+  // portal: a janela fica direto no <body>. Dentro de um card com transform (ex.: hover do post),
+  // o position: fixed passava a seguir o card e a janela pulava/travava.
+  return createPortal(
     <div className="match-overlay" role="dialog" aria-modal="true" aria-label="Você deu match!">
       <div className="match-overlay-backdrop" onClick={onContinuar} aria-hidden="true" />
 
@@ -61,6 +64,7 @@ export default function MatchOverlay({ perfil, pendente = false, onConversar, on
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,8 +1,8 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(30, 16, 40, 0.55);
-  backdrop-filter: blur(4px);
+  background-color: rgba(30, 16, 40, 0.62);
+  /* sem blur: desfocar a tela inteira atrás travava as janelas (principalmente no Feed, com imagens) */
   display: flex;
   align-items: center;
   justify-content: center;

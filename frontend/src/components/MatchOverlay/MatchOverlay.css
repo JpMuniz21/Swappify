@@ -14,7 +14,7 @@
   position: absolute;
   inset: 0;
   background: rgba(20, 8, 38, 0.72);
-  backdrop-filter: blur(4px);
+  /* sem blur: desfocar a tela inteira atrás travava as janelas (principalmente no Feed, com imagens) */
   animation: fadeIn 0.25s ease;
 }
 

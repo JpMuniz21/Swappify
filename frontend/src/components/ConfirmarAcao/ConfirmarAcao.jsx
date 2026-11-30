@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import '../AgendamentoForm/AgendamentoForm.css';
 import './ConfirmarAcao.css';
+import { createPortal } from 'react-dom';
 
 // Janela de confirmação no estilo do site (no lugar do window.confirm do navegador).
 // - titulo / mensagem: o que está sendo perguntado
@@ -26,7 +27,9 @@ export default function ConfirmarAcao({
     return () => document.removeEventListener('keydown', aoTeclar);
   }, [onCancelar]);
 
-  return (
+  // portal: a janela fica direto no <body>. Dentro de um card com transform (ex.: hover do post),
+  // o position: fixed passava a seguir o card e a janela pulava/travava.
+  return createPortal(
     <div
       className="agenda-modal-fundo confirmar-acao-fundo"
       onMouseDown={(e) => {
@@ -51,6 +54,7 @@ export default function ConfirmarAcao({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
