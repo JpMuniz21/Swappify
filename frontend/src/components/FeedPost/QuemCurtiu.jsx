@@ -6,7 +6,7 @@ import { listarQuemCurtiu } from '../../services/postagemService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import './QuemCurtiu.css';
 
-// Janela com quem curtiu uma publicação, como no Instagram: foto, nome e profissão,
+// Janela com quem curtiu uma publicação minha (só o autor vê): foto, nome e profissão,
 // cada pessoa com link para o perfil. Carrega 20 por vez.
 export default function QuemCurtiu({ postagemId, meuId, onClose, onSessaoExpirada }) {
   const [estado, setEstado] = useState({ carregando: true, erro: false, pessoas: [], pagina: 1, temMais: false });

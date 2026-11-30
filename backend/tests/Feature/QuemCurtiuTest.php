@@ -11,9 +11,10 @@ class QuemCurtiuTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_lists_who_liked_most_recent_first(): void
+    public function test_author_sees_who_liked_most_recent_first(): void
     {
-        $postagem = Postagem::factory()->create();
+        $autor = User::factory()->create();
+        $postagem = Postagem::factory()->create(['usuario_id' => $autor->id]);
         $ana = User::factory()->create(['name' => 'Ana', 'profession' => 'Manicure']);
         $bia = User::factory()->create(['name' => 'Bia']);
 
@@ -21,7 +22,7 @@ class QuemCurtiuTest extends TestCase
         $this->travel(1)->minutes();
         $this->actingAs($bia)->postJson("/api/postagens/{$postagem->id}/curtida")->assertOk();
 
-        $this->actingAs($ana)->getJson("/api/postagens/{$postagem->id}/curtidas")
+        $this->actingAs($autor)->getJson("/api/postagens/{$postagem->id}/curtidas")
             ->assertOk()
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('data.0.name', 'Bia')
@@ -31,24 +32,26 @@ class QuemCurtiuTest extends TestCase
 
         // descurtir tira da lista
         $this->actingAs($bia)->deleteJson("/api/postagens/{$postagem->id}/curtida")->assertOk();
-        $this->actingAs($ana)->getJson("/api/postagens/{$postagem->id}/curtidas")
+        $this->actingAs($autor)->getJson("/api/postagens/{$postagem->id}/curtidas")
             ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonCount(1, 'data');
+
+        // quem não é o autor não vê a lista (nem quem curtiu)
+        $this->actingAs($ana)->getJson("/api/postagens/{$postagem->id}/curtidas")->assertForbidden();
     }
 
     public function test_paginates_and_hides_deleted_posts_and_requires_login(): void
     {
-        $postagem = Postagem::factory()->create();
+        $quem = User::factory()->create();
+        $postagem = Postagem::factory()->create(['usuario_id' => $quem->id]);
         User::factory()->count(21)->create()->each(
             fn (User $u) => $this->actingAs($u)->postJson("/api/postagens/{$postagem->id}/curtida")->assertOk()
         );
-        $quem = User::factory()->create();
-
         $this->actingAs($quem)->getJson("/api/postagens/{$postagem->id}/curtidas")
             ->assertOk()->assertJsonCount(20, 'data')->assertJsonPath('meta.tem_mais', true);
         $this->actingAs($quem)->getJson("/api/postagens/{$postagem->id}/curtidas?page=2")
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('meta.tem_mais', false);
 
-        $apagada = Postagem::factory()->create(['status' => 'excluida']);
+        $apagada = Postagem::factory()->create(['usuario_id' => $quem->id, 'status' => 'excluida']);
         $this->actingAs($quem)->getJson("/api/postagens/{$apagada->id}/curtidas")->assertNotFound();
 
         $this->app['auth']->forgetGuards();

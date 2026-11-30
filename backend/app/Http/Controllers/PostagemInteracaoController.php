@@ -44,10 +44,12 @@ class PostagemInteracaoController extends Controller
     }
 
     // GET /postagens/{postagem}/curtidas → quem curtiu (mais recentes primeiro), 20 por página.
-    // Qualquer pessoa logada vê, como no Instagram.
-    public function quemCurtiu(Postagem $postagem): JsonResponse
+    // Só o autor vê a lista: curtir é sinal de interesse no serviço (possíveis clientes),
+    // então outras pessoas veem apenas o número de curtidas.
+    public function quemCurtiu(Request $request, Postagem $postagem): JsonResponse
     {
         $this->garantirVisivel($postagem);
+        abort_unless($postagem->usuario_id === $request->user()->id, 403, 'Só o autor da publicação vê quem curtiu.');
 
         $pagina = $postagem->curtidas()->with('usuario')->latest()->latest('id')->paginate(20);
 

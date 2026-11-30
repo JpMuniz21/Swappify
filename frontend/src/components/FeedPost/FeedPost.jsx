@@ -180,7 +180,8 @@ export default function FeedPost({ post, usuario, curtido, onAlternarCurtida, on
       {post.video && <video className="feed-post-image" src={post.video} controls />}
 
       <div className="feed-post-contadores">
-        {post.curtidas > 0 ? (
+        {/* só o autor vê quem curtiu; para os outros, só o número */}
+        {ehMeu && post.curtidas > 0 ? (
           <button type="button" className="feed-post-ver-curtidas" onClick={() => setQuemCurtiuAberto(true)}>
             {plural(post.curtidas, 'Curtida', 'Curtidas')}
           </button>
