@@ -451,3 +451,15 @@
   }
 }
 
+
+/* troca já avaliada */
+.troca-avaliada {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

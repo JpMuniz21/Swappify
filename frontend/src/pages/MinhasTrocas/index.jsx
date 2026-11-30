@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import TrocasMetricas from './components/TrocasMetricas';
@@ -8,9 +8,10 @@ import TrocaCard from './components/TrocaCard';
 import TrocasEmpty from './components/TrocasEmpty';
 import TrocaModal from './components/TrocaModal';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
-import { paraCard } from './trocas';
+import { FILTROS_TROCAS, paraCard } from './trocas';
 import { listarMinhasTrocas, favoritarServico } from '../../services/matchService';
 import { logout } from '../../services/authService';
+import { avaliarEncontro } from '../../services/avaliacaoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import './MinhasTrocas.css';
 
@@ -34,12 +35,21 @@ export default function MinhasTrocas() {
   const [carregando, setCarregando] = useState(true);
   const [erroCarregar, setErroCarregar] = useState('');
   const [aceitando, setAceitando] = useState(false);
+  const [avaliando, setAvaliando] = useState(false);
+  const [erroAvaliacao, setErroAvaliacao] = useState('');
   const [filtro, setFiltro] = useState('todas');
   const [busca, setBusca] = useState('');
   const [ordenacao, setOrdenacao] = useState('recentes');
   const [dropdownAberto, setDropdownAberto] = useState(false);
   const [aviso, setAviso] = useState('');
   const [modalAtivo, setModalAtivo] = useState(null);
+
+  // links das notificações: ?filtro=solicitacoes abre a aba; ?avaliar=<id da troca> abre a avaliação.
+  // Aplicado uma vez por link, depois que a lista carrega (ajuste de estado durante a renderização,
+  // no lugar de um useEffect que só copiaria a URL para o estado).
+  const [params] = useSearchParams();
+  const linkAtual = params.toString();
+  const [linkAplicado, setLinkAplicado] = useState('');
 
   const dropdownRef = useRef(null);
 
@@ -66,6 +76,17 @@ export default function MinhasTrocas() {
     return () => { ativo = false; };
   }, [recarregar, navigate]);
 
+
+  if (linkAtual && linkAtual !== linkAplicado && !carregando) {
+    setLinkAplicado(linkAtual);
+    const filtroDoLink = params.get('filtro');
+    if (FILTROS_TROCAS.some((f) => f.id === filtroDoLink)) setFiltro(filtroDoLink);
+    const paraAvaliar = trocas.find((t) => t.id === params.get('avaliar') && t.avaliacaoPendente);
+    if (paraAvaliar) {
+      setFiltro('concluidas');
+      setModalAtivo({ tipo: 'avaliar', troca: paraAvaliar });
+    }
+  }
 
   const primeiroNome = usuario?.name?.split(' ')[0] ?? '';
   const trocasComUsuario = useMemo(
@@ -180,6 +201,33 @@ export default function MinhasTrocas() {
       setAviso(Object.values(erro.errors ?? {})[0]?.[0] ?? 'Não foi possível aceitar a troca. Tente novamente.');
     } finally {
       setAceitando(false);
+    }
+  }
+
+  function handleAvaliar(troca) {
+    setErroAvaliacao('');
+    setModalAtivo({ tipo: 'avaliar', troca });
+  }
+
+  async function handleConfirmarAvaliacao(troca, nota, comentario) {
+    setAvaliando(true);
+    setErroAvaliacao('');
+    try {
+      const resposta = await avaliarEncontro(troca.avaliacaoPendente.agendamento_id, { nota, comentario });
+      setModalAtivo(null);
+      const primeiroNome = troca.parceiro?.nome?.split(' ')[0] ?? '';
+      setAviso(resposta?.data?.visivel
+        ? `Avaliação enviada! Ela já aparece no perfil de ${primeiroNome}.`
+        : `Avaliação enviada! Ela aparece no perfil de ${primeiroNome} quando vocês dois avaliarem (ou em até 14 dias).`);
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setErroAvaliacao(Object.values(erro.errors ?? {})[0]?.[0] ?? erro.message ?? 'Não foi possível enviar a avaliação.');
+    } finally {
+      setAvaliando(false);
     }
   }
 
@@ -430,6 +478,7 @@ export default function MinhasTrocas() {
                     onAgendar={handleAgendar}
                     onAceitar={handleAceitar}
                     onVerPerfil={handleVerPerfil}
+                    onAvaliar={handleAvaliar}
                   />
                 ))}
               </section>
@@ -458,6 +507,9 @@ export default function MinhasTrocas() {
           onClose={() => setModalAtivo(null)}
           onConfirmarAceite={handleConfirmarAceite}
           aceitando={aceitando}
+          onConfirmarAvaliacao={handleConfirmarAvaliacao}
+          avaliando={avaliando}
+          erroAvaliacao={erroAvaliacao}
         />
       )}
     </div>

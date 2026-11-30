@@ -19,6 +19,7 @@ class PerfilPublicoResource extends JsonResource
             'avatar_url' => $this->avatar_url,
             'membro_desde' => $this->registered_at?->toDateString(),
             'trocas_realizadas' => $this->trocasRealizadas(), // agendamentos concluídos
+            'taxa_conclusao' => $this->taxaConclusao(), // % concluídos entre os finalizados (null = nenhum ainda)
             'localizacao' => $this->localizacao ? [
                 'cidade' => $this->localizacao->cidade,
                 'estado' => $this->localizacao->estado,

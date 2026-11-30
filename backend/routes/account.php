@@ -13,6 +13,7 @@ use App\Http\Controllers\AgendamentoController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PerfilPublicoController;
 use App\Http\Controllers\MinhasTrocasController;
+use App\Http\Controllers\AvaliacaoController;
 
 // Este arquivo é incluído por web.php para ter cookies, sessão e proteção CSRF.
 // FRONTEND: as URLs começam em http://localhost:8000/api; consultar docs/usuarios.md.
@@ -50,6 +51,9 @@ Route::prefix('api')->middleware('auth.session')->group(function (): void {
         Route::get('/usuarios/{usuario}', [PerfilPublicoController::class, 'show'])->whereNumber('usuario');
         // Tela Minhas Trocas: trocas (com status pelos agendamentos) + solicitações recebidas
         Route::get('/me/trocas', [MinhasTrocasController::class, 'index']);
+        // Avaliações: avaliar um encontro concluído e ver as recebidas por alguém (só as já visíveis)
+        Route::post('/agendamentos/{agendamento}/avaliacao', [AvaliacaoController::class, 'store'])->whereNumber('agendamento');
+        Route::get('/usuarios/{usuario}/avaliacoes', [AvaliacaoController::class, 'index'])->whereNumber('usuario');
         // Portfólio do perfil (POST é multipart: imagem + titulo)
         Route::get('/me/portfolio', [PortfolioController::class, 'index']);
         Route::post('/me/portfolio', [PortfolioController::class, 'store']);

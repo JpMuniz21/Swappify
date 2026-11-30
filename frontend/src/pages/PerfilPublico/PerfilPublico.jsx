@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import Estrelas from '../../components/Avaliacoes/Estrelas';
+import Modal from '../../components/Modal/Modal';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
 import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
@@ -65,6 +68,8 @@ export default function PerfilPublico() {
   const [perfil, setPerfil] = useState(null);
   const [estado, setEstado] = useState('carregando'); // carregando | ok | nao-encontrado | erro
   const [fotoAberta, setFotoAberta] = useState(null);
+  // resumo das avaliações ({ media, total }), vindo da seção de avaliações
+  const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
 
   const ehMeuPerfil = Boolean(usuario) && String(usuario.id) === String(id);
 
@@ -141,12 +146,21 @@ export default function PerfilPublico() {
                     )}
                   </div>
                   <h1 className="perfil-nome-usuario">{perfil.name}</h1>
+                  <div className="perfil-avaliacao-estrelas">
+                    <Estrelas nota={resumoAvaliacoes?.media ?? 0} tamanho={18} />
+                    <span className="perfil-nota-texto">
+                      {resumoAvaliacoes?.total
+                        ? `${resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} (${resumoAvaliacoes.total} ${resumoAvaliacoes.total === 1 ? 'avaliação' : 'avaliações'})`
+                        : 'Sem avaliações'}
+                    </span>
+                  </div>
                   {subtitulo && <p className="perfil-subtitulo">{subtitulo}</p>}
                   {perfil.membro_desde && (
                     <p className="perfil-publico-membro">Membro desde {formatarMembroDesde(perfil.membro_desde)}</p>
                   )}
                   <p className="perfil-publico-membro">
                     {perfil.trocas_realizadas === 1 ? '1 troca realizada' : `${perfil.trocas_realizadas ?? 0} trocas realizadas`}
+                    {perfil.taxa_conclusao != null && ` · ${perfil.taxa_conclusao}% de conclusão`}
                   </p>
                 </div>
 
@@ -230,6 +244,8 @@ export default function PerfilPublico() {
                   </div>
                 )}
               </section>
+
+              <AvaliacoesPerfil usuarioId={perfil.id} onResumo={setResumoAvaliacoes} />
             </>
           )}
         </section>

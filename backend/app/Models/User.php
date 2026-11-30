@@ -68,6 +68,26 @@ class User extends Authenticatable
             ->count();
     }
 
+    // Taxa de conclusão: dos encontros que já terminaram (concluídos ou cancelados),
+    // quantos % foram concluídos. null quando ainda não terminou nenhum.
+    public function taxaConclusao(): ?int
+    {
+        $porStatus = Agendamento::query()
+            ->whereIn('status', ['concluida', 'cancelada'])
+            ->whereHas('troca', fn ($match) => $match->where(
+                fn ($participantes) => $participantes
+                    ->where('usuario_1_id', $this->id)
+                    ->orWhere('usuario_2_id', $this->id)
+            ))
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $finalizados = (int) $porStatus->sum();
+
+        return $finalizados ? (int) round(100 * (int) ($porStatus['concluida'] ?? 0) / $finalizados) : null;
+    }
+
     public function servicos(): HasMany
     {
         return $this->hasMany(Servico::class, 'usuario_id');

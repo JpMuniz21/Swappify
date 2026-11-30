@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agendamento;
+use App\Models\Avaliacao;
 use App\Models\Interesse;
 use App\Models\Servico;
 use App\Models\Troca;
@@ -36,10 +37,18 @@ class MinhasTrocasController extends Controller
             ->get()
             ->groupBy('match_id');
 
+        // encontros que eu já avaliei (para saber o que ainda falta avaliar)
+        $jaAvaliei = Avaliacao::query()
+            ->where('avaliador_id', $meuId)
+            ->whereIn('agendamento_id', $agendamentosPorMatch->flatten()->pluck('id'))
+            ->pluck('agendamento_id')
+            ->flip();
+
         $trocas = $matches->map(fn (Troca $match) => $this->troca(
             $match,
             $meuId,
-            $agendamentosPorMatch->get($match->id, collect())
+            $agendamentosPorMatch->get($match->id, collect()),
+            $jaAvaliei
         ));
 
         // quem já tem (ou já teve) match comigo não aparece como solicitação
@@ -76,10 +85,16 @@ class MinhasTrocasController extends Controller
         ]);
     }
 
-    private function troca(Troca $match, int $meuId, Collection $agendamentos): array
+    private function troca(Troca $match, int $meuId, Collection $agendamentos, Collection $jaAvaliei): array
     {
         $souUsuario1 = $match->usuario_1_id === $meuId;
         $concluidos = $agendamentos->where('status', 'concluida');
+
+        // o encontro concluído mais recente que ainda posso avaliar (dentro dos 14 dias)
+        $paraAvaliar = $concluidos
+            ->reject(fn (Agendamento $a) => $jaAvaliei->has($a->id))
+            ->filter(fn (Agendamento $a) => Avaliacao::prazoPara($a)->isFuture())
+            ->last();
 
         $status = match (true) {
             $match->status !== 'ativo' => 'cancelada',
@@ -99,6 +114,13 @@ class MinhasTrocasController extends Controller
             'data_inicio' => $match->data_match,
             'concluida_em' => $concluidos->last()?->inicio,
             'proximo_agendamento' => $proximo ? $this->agendamento($proximo) : null,
+            'avaliacao' => [
+                'pendente' => $paraAvaliar ? [
+                    'agendamento_id' => $paraAvaliar->id,
+                    'prazo' => Avaliacao::prazoPara($paraAvaliar),
+                ] : null,
+                'enviada' => $concluidos->contains(fn (Agendamento $a) => $jaAvaliei->has($a->id)),
+            ],
             'agendamentos' => $agendamentos->map(fn (Agendamento $a) => $this->agendamento($a))->values(),
             'outro' => $this->pessoa($souUsuario1 ? $match->usuario2 : $match->usuario1),
             'meus_servicos' => [$this->servico($souUsuario1 ? $match->servico1 : $match->servico2)],
@@ -118,6 +140,7 @@ class MinhasTrocasController extends Controller
             'data_inicio' => $interesses->max('data_criacao'),
             'concluida_em' => null,
             'proximo_agendamento' => null,
+            'avaliacao' => ['pendente' => null, 'enviada' => false],
             'agendamentos' => [],
             'outro' => $this->pessoa($outro),
             // os meus serviços que essa pessoa favoritou

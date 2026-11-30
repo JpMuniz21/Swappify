@@ -71,6 +71,7 @@ class AccountController extends Controller
         return response()->json(['data' => [
             ...$user->toArray(),
             'trocas_realizadas' => $user->trocasRealizadas(),
+            'taxa_conclusao' => $user->taxaConclusao(),
         ]]); // Retorna a própria conta, o que oferece e o que procura.
     }
 

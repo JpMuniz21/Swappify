@@ -17,7 +17,7 @@ const IconePerfil = () => (
 // Ações de cada status (dados reais):
 // - em andamento: conversar, ver detalhes, agendar (a troca é concluída pelo agendamento)
 // - aguardando você: ver perfil e aceitar (escolhendo um serviço da pessoa)
-// - concluída: conversar e ver histórico de encontros
+// - concluída: conversar, ver histórico de encontros e avaliar (até 14 dias depois do encontro)
 // - cancelada: ver perfil
 export default function TrocaCard({
   troca,
@@ -26,6 +26,7 @@ export default function TrocaCard({
   onAgendar,
   onAceitar,
   onVerPerfil,
+  onAvaliar,
 }) {
   const {
   status,
@@ -160,6 +161,16 @@ export default function TrocaCard({
             </svg>
             Ver histórico
           </button>
+          {troca.avaliacaoPendente ? (
+            <button type="button" className="troca-btn troca-btn--avaliar" onClick={() => onAvaliar?.(troca)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#fbbd08" stroke="#d97706" strokeWidth="1.5" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              Avaliar troca
+            </button>
+          ) : troca.avaliacaoEnviada && (
+            <span className="troca-avaliada">✓ Avaliada</span>
+          )}
         </div>
       );
     }
