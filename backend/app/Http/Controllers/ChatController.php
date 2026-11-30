@@ -17,7 +17,7 @@ class ChatController extends Controller
     public function conversas(Request $request): JsonResponse
     {
         $meuId = $request->user()->id;
-        $matches = Troca::with(['usuario1', 'usuario2'])
+        $matches = Troca::with(['usuario1', 'usuario2', 'servico1', 'servico2'])
             ->withCount(['mensagens as nao_lidas' => fn ($q) => $q
                 ->where('remetente_id', '!=', $meuId)
                 ->where('lida', false)
@@ -36,7 +36,8 @@ class ChatController extends Controller
             ->keyBy('match_id');
 
         $lista = $matches->map(function (Troca $match) use ($meuId, $ultimas): array {
-            $outro = $match->usuario_1_id === $meuId ? $match->usuario2 : $match->usuario1;
+            $souUsuario1 = $match->usuario_1_id === $meuId;
+            $outro = $souUsuario1 ? $match->usuario2 : $match->usuario1;
             $ultima = $ultimas->get($match->id);
 
             return [
@@ -45,7 +46,11 @@ class ChatController extends Controller
                     'id' => $outro->id,
                     'nome' => $outro->name,
                     'avatar_url' => $outro->avatar_url,
+                    'atividade' => $outro->atividade(), // online | hoje | semana | antigo | null
                 ],
+                // o que cada um oferece nesta troca (cabeçalho da conversa)
+                'meu_servico' => ($souUsuario1 ? $match->servico1 : $match->servico2)?->titulo,
+                'servico_do_outro' => ($souUsuario1 ? $match->servico2 : $match->servico1)?->titulo,
                 'nao_lidas' => (int) $match->nao_lidas,
                 'ultima_mensagem' => $ultima ? [
                     'conteudo' => $ultima->conteudo,

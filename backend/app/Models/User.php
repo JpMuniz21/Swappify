@@ -36,7 +36,23 @@ class User extends Authenticatable
             'password' => 'hashed', // Nunca armazena a senha em texto.
             'registered_at' => 'date', // Preserva o campo introduzido na dev.
             'disponibilidade' => 'array', // JSON no banco, objeto na API.
+            'ultimo_acesso' => 'datetime', // status de atividade no chat
         ];
+    }
+
+    // Faixa de atividade mostrada no chat, sem o horário exato (menos invasivo que "visto às 14:32"):
+    // online (usou o app nos últimos 2 min) | hoje | semana | antigo | null (nunca registrado)
+    public function atividade(): ?string
+    {
+        $ultimo = $this->ultimo_acesso;
+
+        return match (true) {
+            $ultimo === null => null,
+            $ultimo->gt(now()->subMinutes(2)) => 'online',
+            $ultimo->isToday() => 'hoje',
+            $ultimo->gt(now()->subDays(7)) => 'semana',
+            default => 'antigo',
+        };
     }
 
     public function localizacao(): BelongsTo
