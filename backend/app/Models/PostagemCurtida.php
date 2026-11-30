@@ -11,6 +11,11 @@ class PostagemCurtida extends Model
 
     protected $fillable = ['postagem_id', 'usuario_id'];
 
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
+
     public function postagem(): BelongsTo
     {
         return $this->belongsTo(Postagem::class, 'postagem_id');
