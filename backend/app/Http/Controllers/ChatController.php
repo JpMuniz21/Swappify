@@ -47,6 +47,7 @@ class ChatController extends Controller
                 'nao_lidas' => (int) $match->nao_lidas,
                 'ultima_mensagem' => $ultima ? [
                     'conteudo' => $ultima->conteudo,
+                    'foto' => $ultima->anexo_url !== null,
                     'data_envio' => $ultima->data_envio,
                     'minha' => $ultima->remetente_id === $meuId,
                 ] : null,
@@ -119,10 +120,18 @@ class ChatController extends Controller
             return response()->json(['message' => 'Conversa não encontrada.'], 404);
         }
 
-        $dados = $request->validate(['conteudo' => ['required', 'string', 'max:2000']]);
+        // texto, foto (botão "+") ou os dois; a foto chega como arquivo (multipart)
+        $dados = $request->validate([
+            'conteudo' => ['nullable', 'string', 'max:2000', 'required_without:anexo'],
+            'anexo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+        $anexoUrl = $request->hasFile('anexo')
+            ? asset('storage/'.$request->file('anexo')->store('mensagens', 'public'))
+            : null;
         $mensagem = $match->mensagens()->create([
             'remetente_id' => $request->user()->id,
-            'conteudo' => $dados['conteudo'],
+            'conteudo' => trim($dados['conteudo'] ?? ''),
+            'anexo_url' => $anexoUrl,
             'lida' => false,
             'data_envio' => now(),
         ]);
@@ -147,6 +156,7 @@ class ChatController extends Controller
             'id_match' => $mensagem->match_id,
             'id_remetente' => $mensagem->remetente_id,
             'conteudo' => $mensagem->conteudo,
+            'anexo_url' => $mensagem->anexo_url,
             'data_envio' => $mensagem->data_envio,
             'lida' => $mensagem->lida,
             'minha' => $mensagem->remetente_id === $meuId,

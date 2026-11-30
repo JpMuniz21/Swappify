@@ -318,3 +318,149 @@ input:focus-visible {
 .balao__visto--lida {
   color: #4f8fd6;
 }
+
+/* ---- botão "+": menu com Foto e Marcar horário ---- */
+.entrada__mais-area {
+  position: relative;
+}
+
+.entrada__mais {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  line-height: 1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.entrada__mais:hover {
+  background: #ece6f2;
+}
+
+/* vira um "x" quando o menu está aberto */
+.entrada__mais--aberto {
+  transform: rotate(45deg);
+  background: #ece6f2;
+}
+
+.entrada__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  animation: entrada-menu-abrir 0.15s ease-out;
+}
+
+.entrada__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #382b43;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entrada__menu button:hover {
+  background: #f5effc;
+}
+
+@keyframes entrada-menu-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* foto escolhida, antes de enviar */
+.entrada__previa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f5effc;
+  color: #5c5567;
+  font-size: 13px;
+}
+
+.entrada__previa img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.entrada__previa span {
+  flex: 1;
+}
+
+.entrada__previa button {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.entrada__aviso {
+  margin: 6px 16px 0;
+  color: #a3261b;
+  font-size: 13px;
+}
+
+.entrada__enviar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* foto dentro do balão */
+.balao--foto {
+  padding: 6px 6px 8px;
+}
+
+.balao--foto > :not(.balao__foto-botao) {
+  padding-inline: 8px;
+}
+
+.balao__foto-botao {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.balao__foto {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  max-height: 280px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada__mais,
+  .entrada__menu {
+    transition: none;
+    animation: none;
+  }
+}

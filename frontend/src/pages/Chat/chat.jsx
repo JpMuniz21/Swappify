@@ -1,5 +1,5 @@
 import { Fragment, useState, useRef, useEffect } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
@@ -13,6 +13,8 @@ import {
 } from "../../services/chatService";
 import { avisarMensagensLidas } from "../../utils/mensagensNaoLidas";
 import { horaCurta, rotuloDaLista, rotuloDoDia, mesmoDia } from "../../utils/datasChat";
+import { chaveDoDia } from "../../services/agendamentoService";
+import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from "../../utils/reduzirImagem";
 import "./chat.css";
 
 const INTERVALO_ATUALIZACAO = 4000; // busca mensagens novas a cada 4 segundos
@@ -51,6 +53,26 @@ export default function Chat() {
   const [erro, setErro] = useState("");
 
   const fimDasMensagens = useRef(null);
+  const navigate = useNavigate();
+  // botão "+": menu com Foto e Marcar horário
+  const [menuMais, setMenuMais] = useState(false);
+  const [anexo, setAnexo] = useState(null); // foto escolhida, ainda não enviada
+  const [previaAnexo, setPreviaAnexo] = useState(null);
+  const [avisoEntrada, setAvisoEntrada] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [fotoDaMensagem, setFotoDaMensagem] = useState(null); // foto de uma mensagem, ampliada
+  const inputFotoRef = useRef(null);
+  const menuMaisRef = useRef(null);
+
+  // fecha o menu do "+" ao clicar fora dele
+  useEffect(() => {
+    if (!menuMais) return undefined;
+    function aoClicar(e) {
+      if (!menuMaisRef.current?.contains(e.target)) setMenuMais(false);
+    }
+    document.addEventListener("mousedown", aoClicar);
+    return () => document.removeEventListener("mousedown", aoClicar);
+  }, [menuMais]);
   // conversas atuais, para o efeito das mensagens saber se a conversa aberta tinha não lidas
   const conversasRef = useRef(conversas);
   useEffect(() => { conversasRef.current = conversas; }, [conversas]);
@@ -139,17 +161,53 @@ export default function Chat() {
   // enquanto as novas chegam (o efeito acima busca as da conversa nova)
   function abrirConversa(idMatch) {
     if (idMatch === conversaAtivaId) return;
+    removerAnexo();
     setMensagens([]);
     setConversaAtivaId(idMatch);
   }
 
+  function escolherFoto(e) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = "";
+    setMenuMais(false);
+    if (!arquivo) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type)) {
+      setAvisoEntrada("Escolha uma imagem JPG, PNG ou WEBP.");
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAXIMO_ORIGINAL) {
+      setAvisoEntrada(`A imagem deve ter no máximo ${TEXTO_TAMANHO_MAXIMO}.`);
+      return;
+    }
+    removerAnexo();
+    setAvisoEntrada("");
+    setAnexo(arquivo);
+    setPreviaAnexo(URL.createObjectURL(arquivo));
+  }
+
+  function removerAnexo() {
+    if (previaAnexo) URL.revokeObjectURL(previaAnexo);
+    setAnexo(null);
+    setPreviaAnexo(null);
+  }
+
+  // "Marcar horário": abre a agenda com o formulário de novo agendamento já nesta troca
+  function marcarHorario() {
+    setMenuMais(false);
+    navigate(`/agendamentos?data=${chaveDoDia(new Date())}&match=${conversaAtivaId}`);
+  }
+
   async function enviar() {
     const limpo = texto.trim();
-    if (!limpo || !conversaAtivaId) return;
+    if ((!limpo && !anexo) || !conversaAtivaId || enviando) return;
 
+    const fotoEnviada = anexo;
+    setEnviando(true);
+    setAvisoEntrada("");
     setTexto("");
     try {
-      const nova = await enviarMensagem(conversaAtivaId, limpo);
+      const nova = await enviarMensagem(conversaAtivaId, limpo, fotoEnviada);
+      removerAnexo();
       setMensagens((atual) =>
         atual.some((m) => m.id_mensagem === nova.id_mensagem)
           ? atual
@@ -158,6 +216,9 @@ export default function Chat() {
     } catch (e) {
       console.error("Erro ao enviar:", e.message);
       setTexto(limpo); // devolve o texto para tentar de novo
+      setAvisoEntrada(fotoEnviada ? "Não foi possível enviar a foto. Tente novamente." : "Não foi possível enviar. Tente novamente.");
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -207,7 +268,7 @@ export default function Chat() {
                     <span className="contato__linha">
                       <span className="contato__previa">
                         {c.ultima_mensagem
-                          ? `${c.ultima_mensagem.minha ? "Você: " : ""}${c.ultima_mensagem.conteudo}`
+                          ? `${c.ultima_mensagem.minha ? "Você: " : ""}${c.ultima_mensagem.foto ? `📷 ${c.ultima_mensagem.conteudo || "Foto"}` : c.ultima_mensagem.conteudo}`
                           : "Vocês deram match! Diga oi 👋"}
                       </span>
                       {c.nao_lidas > 0 && (
@@ -282,12 +343,24 @@ export default function Chat() {
                         <span>{rotuloDoDia(m.data_envio)}</span>
                       </div>
                     )}
-                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro")}>
-                      <TextoComDatas
-                        texto={m.conteudo}
-                        matchId={conversaAtivaId}
-                        enviadaEm={m.data_envio}
-                      />
+                    <div className={"balao " + (m.minha ? "balao--minha" : "balao--outro") + (m.anexo_url ? " balao--foto" : "")}>
+                      {m.anexo_url && (
+                        <button
+                          type="button"
+                          className="foto-clicavel balao__foto-botao"
+                          onClick={() => setFotoDaMensagem(m.anexo_url)}
+                          aria-label="Ampliar foto"
+                        >
+                          <img src={m.anexo_url} alt="Foto enviada na conversa" className="balao__foto" loading="lazy" />
+                        </button>
+                      )}
+                      {m.conteudo && (
+                        <TextoComDatas
+                          texto={m.conteudo}
+                          matchId={conversaAtivaId}
+                          enviadaEm={m.data_envio}
+                        />
+                      )}
                       <span className="balao__hora">
                         {horaCurta(m.data_envio)}
                         {/* nas minhas: ✓ enviada, ✓✓ lida */}
@@ -307,8 +380,43 @@ export default function Chat() {
                 <div ref={fimDasMensagens} />
               </div>
 
+              {previaAnexo && (
+                <div className="entrada__previa">
+                  <img src={previaAnexo} alt="Foto escolhida" />
+                  <span>Foto pronta para enviar. Escreva uma legenda se quiser.</span>
+                  <button type="button" onClick={removerAnexo} aria-label="Remover foto">✕</button>
+                </div>
+              )}
+              {avisoEntrada && <p className="entrada__aviso" role="alert">{avisoEntrada}</p>}
+
+              {fotoDaMensagem && (
+                <FotoAmpliada src={fotoDaMensagem} alt="Foto enviada na conversa" onClose={() => setFotoDaMensagem(null)} />
+              )}
+
               <div className="janela__entrada">
-                <button className="entrada__mais" aria-label="Anexar">+</button>
+                <div className="entrada__mais-area" ref={menuMaisRef}>
+                  <button
+                    type="button"
+                    className={"entrada__mais" + (menuMais ? " entrada__mais--aberto" : "")}
+                    aria-label="Mais opções"
+                    aria-expanded={menuMais}
+                    aria-haspopup="menu"
+                    onClick={() => setMenuMais((aberto) => !aberto)}
+                  >
+                    +
+                  </button>
+                  {menuMais && (
+                    <div className="entrada__menu" role="menu">
+                      <button type="button" role="menuitem" onClick={() => inputFotoRef.current?.click()}>
+                        <span aria-hidden="true">📷</span> Foto
+                      </button>
+                      <button type="button" role="menuitem" onClick={marcarHorario}>
+                        <span aria-hidden="true">📅</span> Marcar horário
+                      </button>
+                    </div>
+                  )}
+                  <input ref={inputFotoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} hidden />
+                </div>
                 <input
                   type="text"
                   placeholder="Digite aqui sua mensagem..."
@@ -316,7 +424,7 @@ export default function Chat() {
                   onChange={(e) => setTexto(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && enviar()}
                 />
-                <button className="entrada__enviar" onClick={enviar} aria-label="Enviar mensagem">
+                <button className="entrada__enviar" onClick={enviar} aria-label="Enviar mensagem" disabled={enviando}>
                   ➤
                 </button>
               </div>
