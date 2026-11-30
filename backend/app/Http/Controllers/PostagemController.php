@@ -5,22 +5,72 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePostagemRequest;
 use App\Http\Requests\UpdatePostagemRequest;
 use App\Http\Resources\PostagemResource;
+use App\Models\Localizacao;
 use App\Models\Postagem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class PostagemController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    // Tipo de atendimento escolhido no filtro => valores da disponibilidade do autor que servem.
+    // "Online e Presencial" atende quem procura qualquer um dos dois.
+    private const FILTRO_ATENDIMENTO = [
+        'Presencial' => ['Presencial', 'Online e Presencial'],
+        'Online' => ['Online', 'Online e Presencial'],
+    ];
+
+    // Filtros opcionais (todos combinam entre si):
+    // ?categoria=Culinária   categoria escolhida ao postar (coluna "categoria")
+    // ?cidade=Fortaleza      cidade do perfil do autor
+    // ?atendimento=Online    tipo de atendimento da disponibilidade do autor
+    public function index(Request $request): AnonymousResourceCollection
     {
+        $filtros = $request->validate([
+            'categoria' => ['nullable', 'string', 'max:120'],
+            'cidade' => ['nullable', 'string', 'max:50'],
+            'atendimento' => ['nullable', Rule::in(array_keys(self::FILTRO_ATENDIMENTO))],
+        ]);
+
         return PostagemResource::collection(
-            Postagem::with('usuario')
-                ->withCount(['curtidas', 'comentarios'])
-                ->whereIn('status', ['ativa', 'editada'])
+            $this->postagensVisiveis()
+                ->with('usuario.localizacao')
+                ->withCount(['curtidas', 'comentarios']) // curtidas e comentários do card (PR #97)
+                ->when($filtros['categoria'] ?? null, fn ($q, $categoria) => $q->where('categoria', $categoria))
+                ->when($filtros['cidade'] ?? null, fn ($q, $cidade) => $q->whereHas(
+                    'usuario.localizacao',
+                    fn ($local) => $local->where('cidade', $cidade)
+                ))
+                ->when($filtros['atendimento'] ?? null, fn ($q, $atendimento) => $q->whereHas(
+                    'usuario',
+                    fn ($autor) => $autor->whereIn('disponibilidade->atendimentos', self::FILTRO_ATENDIMENTO[$atendimento])
+                ))
                 ->orderByDesc('data_publicacao')
+                ->orderByDesc('id')
                 ->paginate(15)
+                ->withQueryString()
         );
+    }
+
+    // GET /postagens/cidades: cidades dos autores que têm publicação no ar (opções do filtro de localização).
+    public function cidades(): JsonResponse
+    {
+        $cidades = Localizacao::query()
+            ->whereHas('usuarios', fn ($autor) => $autor->whereHas(
+                'postagens',
+                fn ($postagem) => $postagem->whereIn('status', ['ativa', 'editada'])
+            ))
+            ->distinct()
+            ->orderBy('cidade')
+            ->pluck('cidade');
+
+        return response()->json(['data' => $cidades]);
+    }
+
+    private function postagensVisiveis()
+    {
+        return Postagem::query()->whereIn('status', ['ativa', 'editada']);
     }
 
     public function store(StorePostagemRequest $request): JsonResponse
