@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import TrocasMetricas from './components/TrocasMetricas';
@@ -8,7 +8,7 @@ import TrocaCard from './components/TrocaCard';
 import TrocasEmpty from './components/TrocasEmpty';
 import TrocaModal from './components/TrocaModal';
 import Esqueleto from '../../components/Esqueleto/Esqueleto';
-import { paraCard } from './trocas';
+import { FILTROS_TROCAS, paraCard } from './trocas';
 import { listarMinhasTrocas, favoritarServico } from '../../services/matchService';
 import { logout } from '../../services/authService';
 import { avaliarEncontro } from '../../services/avaliacaoService';
@@ -44,6 +44,13 @@ export default function MinhasTrocas() {
   const [aviso, setAviso] = useState('');
   const [modalAtivo, setModalAtivo] = useState(null);
 
+  // links das notificações: ?filtro=solicitacoes abre a aba; ?avaliar=<id da troca> abre a avaliação.
+  // Aplicado uma vez por link, depois que a lista carrega (ajuste de estado durante a renderização,
+  // no lugar de um useEffect que só copiaria a URL para o estado).
+  const [params] = useSearchParams();
+  const linkAtual = params.toString();
+  const [linkAplicado, setLinkAplicado] = useState('');
+
   const dropdownRef = useRef(null);
 
   // "recarregar" muda quando algo é aceito: busca a lista de novo
@@ -69,6 +76,17 @@ export default function MinhasTrocas() {
     return () => { ativo = false; };
   }, [recarregar, navigate]);
 
+
+  if (linkAtual && linkAtual !== linkAplicado && !carregando) {
+    setLinkAplicado(linkAtual);
+    const filtroDoLink = params.get('filtro');
+    if (FILTROS_TROCAS.some((f) => f.id === filtroDoLink)) setFiltro(filtroDoLink);
+    const paraAvaliar = trocas.find((t) => t.id === params.get('avaliar') && t.avaliacaoPendente);
+    if (paraAvaliar) {
+      setFiltro('concluidas');
+      setModalAtivo({ tipo: 'avaliar', troca: paraAvaliar });
+    }
+  }
 
   const primeiroNome = usuario?.name?.split(' ')[0] ?? '';
   const trocasComUsuario = useMemo(

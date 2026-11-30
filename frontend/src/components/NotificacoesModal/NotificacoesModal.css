@@ -109,3 +109,7 @@
   margin: 0;
 }
  
+/* avaliação pendente em amarelo (mesma cor das estrelas), para chamar atenção */
+.notif-icone--avaliacao {
+  background: #f5a623;
+}
