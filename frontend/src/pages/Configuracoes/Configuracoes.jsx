@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import './Configuracoes.css';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
 import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import { excluirConta, logout } from '../../services/authService';
+import avatarPadrao from '../../assets/avatar-padrao.svg';
+import '../../components/AgendamentoForm/AgendamentoForm.css';
+import '../../components/ConfirmarAcao/ConfirmarAcao.css';
+import './Configuracoes.css';
+
+const CHAVE_PREFERENCIAS = 'swappify.preferencias';
 
 const preferenciasIniciais = {
   mensagens: true,
@@ -11,10 +17,23 @@ const preferenciasIniciais = {
   atualizacoes: false,
 };
 
+const NOTIFICACOES = [
+  { id: 'mensagens', titulo: 'Mensagens', descricao: 'Quando alguém enviar uma mensagem.' },
+  { id: 'propostas', titulo: 'Novas propostas', descricao: 'Quando alguém propuser uma troca.' },
+  { id: 'favoritos', titulo: 'Favoritos', descricao: 'Atualizações dos itens favoritos.' },
+  { id: 'atualizacoes', titulo: 'Atualizações', descricao: 'Novidades e avisos do Swappify.' },
+];
+
+const secoes = [
+  { id: 'conta', nome: 'Minha conta' },
+  { id: 'trocas', nome: 'Preferências de troca' },
+  { id: 'notificacoes', nome: 'Notificações' },
+  { id: 'seguranca', nome: 'Privacidade e segurança' },
+];
+
 // Ícones SVG no mesmo estilo utilizado no Navbar
-function IconeSecao({ id, className }) {
+function IconeSecao({ id }) {
   const propriedades = {
-    className,
     viewBox: '0 0 24 24',
     width: 22,
     height: 22,
@@ -34,7 +53,6 @@ function IconeSecao({ id, className }) {
           <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </svg>
       );
-
     case 'notificacoes':
       return (
         <svg {...propriedades}>
@@ -42,7 +60,6 @@ function IconeSecao({ id, className }) {
           <path d="M10 21h4" />
         </svg>
       );
-
     case 'seguranca':
       return (
         <svg {...propriedades}>
@@ -50,317 +67,334 @@ function IconeSecao({ id, className }) {
           <path d="m9 12 2 2 4-4" />
         </svg>
       );
-
     case 'trocas':
-  return (
-    <svg {...propriedades}>
-      <path d="M17 4l4 4-4 4" />
-      <path d="M3 8h18" />
-      <path d="M7 20l-4-4 4-4" />
-      <path d="M21 16H3" />
-    </svg>
-  );
-
+      return (
+        <svg {...propriedades}>
+          <path d="M17 4l4 4-4 4" />
+          <path d="M3 8h18" />
+          <path d="M7 20l-4-4 4-4" />
+          <path d="M21 16H3" />
+        </svg>
+      );
     default:
       return null;
   }
 }
 
-const secoes = [
-  { id: 'conta', nome: 'Minha conta' },
-  { id: 'notificacoes', nome: 'Notificações' },
-  { id: 'seguranca', nome: 'Privacidade e segurança' },
-  { id: 'trocas', nome: 'Preferências de troca' },
-];
+function lerPreferencias() {
+  try {
+    const salvas = localStorage.getItem(CHAVE_PREFERENCIAS);
+    return salvas ? { ...preferenciasIniciais, ...JSON.parse(salvas) } : preferenciasIniciais;
+  } catch {
+    return preferenciasIniciais;
+  }
+}
 
-export default function Configuracoes() {
-  const [secao, setSecao] = useState('notificacoes');
-  const navigate = useNavigate();
+function TituloSecao({ id, titulo, descricao }) {
+  return (
+    <div className="settings-titulo-secao">
+      <span className="settings-icone-grande">
+        <IconeSecao id={id} />
+      </span>
+      <div>
+        <h2>{titulo}</h2>
+        <p>{descricao}</p>
+      </div>
+    </div>
+  );
+}
 
-  const [preferencias, setPreferencias] = useState(() => {
-    try {
-      const salvas = localStorage.getItem('swappify.preferencias');
-
-      return salvas
-        ? { ...preferenciasIniciais, ...JSON.parse(salvas) }
-        : preferenciasIniciais;
-    } catch {
-      return preferenciasIniciais;
-    }
-  });
-
-  const [mensagem, setMensagem] = useState('');
+// Confirmação da exclusão da conta: pede a senha (o backend exige) e explica o que some.
+function ExcluirContaModal({ onCancelar, onExcluida }) {
+  const [senha, setSenha] = useState('');
+  const [erro, setErro] = useState('');
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
+    function aoTeclar(e) {
+      if (e.key === 'Escape' && !excluindo) onCancelar();
+    }
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [onCancelar, excluindo]);
+
+  async function confirmar(e) {
+    e.preventDefault();
+    if (!senha || excluindo) return;
+    setExcluindo(true);
+    setErro('');
     try {
-      localStorage.setItem(
-        'swappify.preferencias',
-        JSON.stringify(preferencias)
-      );
+      await excluirConta(senha);
+      onExcluida();
+    } catch (falha) {
+      setErro(falha.status === 422 ? 'Senha incorreta.' : 'Não foi possível excluir a conta. Tente novamente.');
+      setExcluindo(false);
+    }
+  }
+
+  return (
+    <div
+      className="agenda-modal-fundo confirmar-acao-fundo"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !excluindo) onCancelar();
+      }}
+    >
+      <form
+        className="agenda-modal agenda-confirmar"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="excluir-conta-titulo"
+        onSubmit={confirmar}
+      >
+        <h2 id="excluir-conta-titulo">Excluir sua conta?</h2>
+        <p className="agenda-confirmar-texto">
+          Seu perfil, serviços, portfólio, publicações, matches e conversas serão apagados.
+          Essa ação não pode ser desfeita.
+        </p>
+
+        <label className="agenda-form-campo">
+          Digite sua senha para confirmar
+          <input
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            autoFocus
+            required
+          />
+        </label>
+        {erro && <p className="agenda-form-erro" role="alert">{erro}</p>}
+
+        <div className="agenda-form-acoes">
+          <button type="button" className="agenda-form-voltar" onClick={onCancelar} disabled={excluindo}>
+            Voltar
+          </button>
+          <button type="submit" className="agenda-form-salvar agenda-confirmar-perigo" disabled={!senha || excluindo}>
+            {excluindo ? 'Excluindo…' : 'Excluir conta'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function Configuracoes() {
+  const navigate = useNavigate();
+  const { usuario } = useOutletContext() ?? {};
+  const [secao, setSecao] = useState('conta');
+  const [preferencias, setPreferencias] = useState(lerPreferencias);
+  const [salvo, setSalvo] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
+  const [aviso, setAviso] = useState('');
+
+  // as preferências são salvas assim que mudam (não precisa de botão "Salvar")
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(preferencias));
     } catch {
       // O navegador pode bloquear o armazenamento.
     }
   }, [preferencias]);
 
   function alternarPreferencia(chave) {
-    setPreferencias((atual) => ({
-      ...atual,
-      [chave]: !atual[chave],
-    }));
-
-    setMensagem('');
+    setPreferencias((atual) => ({ ...atual, [chave]: !atual[chave] }));
+    setSalvo(true);
   }
 
-  function salvar() {
-    setMensagem('Preferências salvas neste navegador!');
+  async function sair() {
+    try {
+      await logout();
+      navigate('/login');
+    } catch {
+      setAviso('Não foi possível sair. Tente novamente.');
+    }
   }
+
+  const avatar = usuario?.avatar_url || avatarPadrao;
+  const local = usuario?.localizacao;
+  const disponibilidade = usuario?.disponibilidade;
+  const textoLocal = local
+    ? [local.bairro, [local.cidade, local.estado].filter(Boolean).join(' - ')].filter(Boolean).join(', ')
+    : '';
 
   return (
     <div className="settings-page">
-      <Navbar
-  onEditProfile={() => navigate('/perfil')}
-/>
+      <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
       <ComBarraLateral>
+        <main className="settings-main">
+          <div className="settings-intro">
+            <h1>Configurações</h1>
+            <p>Personalize sua experiência no Swappify.</p>
+          </div>
 
-      <main className="settings-main">
-        <div className="settings-intro">
-          <span className="settings-eyebrow">SUA CONTA</span>
-          <h1>Configurações</h1>
-          <p>Personalize sua experiência no Swappify.</p>
-        </div>
+          {aviso && <p className="settings-aviso-erro" role="alert">{aviso}</p>}
 
-        <div className="settings-layout">
-          <nav
-            className="settings-menu"
-            aria-label="Configurações"
-          >
-            {secoes.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={
-                  secao === item.id
-                    ? 'settings-menu-item ativo'
-                    : 'settings-menu-item'
-                }
-                onClick={() => {
-                  setSecao(item.id);
-                  setMensagem('');
-                }}
-              >
-                <span className="settings-menu-icone">
-                  <IconeSecao id={item.id} />
-                </span>
-
-                <span className="settings-menu-nome">
-                  {item.nome}
-                </span>
-
-                <span className="settings-menu-seta">›</span>
-              </button>
-            ))}
-          </nav>
-
-          <section className="settings-content">
-            {secao === 'notificacoes' && (
-              <>
-                <div className="settings-titulo-secao">
-                  <span className="settings-icone-grande">
-                    <IconeSecao id="notificacoes" />
+          <div className="settings-layout">
+            <nav className="settings-menu" aria-label="Seções das configurações">
+              {secoes.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={secao === item.id ? 'settings-menu-item ativo' : 'settings-menu-item'}
+                  aria-current={secao === item.id ? 'true' : undefined}
+                  onClick={() => setSecao(item.id)}
+                >
+                  <span className="settings-menu-icone">
+                    <IconeSecao id={item.id} />
                   </span>
+                  <span className="settings-menu-nome">{item.nome}</span>
+                  <span className="settings-menu-seta" aria-hidden="true">›</span>
+                </button>
+              ))}
+            </nav>
 
-                  <div>
-                    <h2>Notificações</h2>
-                    <p>Escolha os avisos que deseja receber.</p>
-                  </div>
-                </div>
+            {/* key: a seção nova entra com a animação de fade */}
+            <section className="settings-content" key={secao}>
+              {secao === 'conta' && (
+                <>
+                  <TituloSecao id="conta" titulo="Minha conta" descricao="Seus dados de acesso e de perfil." />
 
-                <div className="settings-card">
-                  {[
-                    {
-                      id: 'mensagens',
-                      titulo: 'Mensagens',
-                      descricao: 'Quando alguém enviar uma mensagem.',
-                    },
-                    {
-                      id: 'propostas',
-                      titulo: 'Novas propostas',
-                      descricao: 'Quando alguém propuser uma troca.',
-                    },
-                    {
-                      id: 'favoritos',
-                      titulo: 'Favoritos',
-                      descricao: 'Atualizações dos itens favoritos.',
-                    },
-                    {
-                      id: 'atualizacoes',
-                      titulo: 'Atualizações',
-                      descricao: 'Novidades e avisos do Swappify.',
-                    },
-                  ].map((item) => (
-                    <div
-                      className="settings-option"
-                      key={item.id}
-                    >
-                      <div className="settings-option-texto">
-                        <h3>{item.titulo}</h3>
-                        <p>{item.descricao}</p>
+                  <div className="settings-card">
+                    <div className="settings-info-conta">
+                      <img src={avatar} alt="" className="settings-avatar" />
+                      <div className="settings-info-texto">
+                        <h3>{usuario?.name ?? 'Seu perfil'}</h3>
+                        {usuario?.profession && <p>{usuario.profession}</p>}
+                        {usuario?.email && <p className="settings-email">{usuario.email}</p>}
                       </div>
+                      <Link to="/perfil" className="settings-botao-link">Editar perfil</Link>
+                    </div>
+                  </div>
 
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={preferencias[item.id]}
-                        aria-label={item.titulo}
-                        className={
-                          preferencias[item.id]
-                            ? 'settings-switch ligado'
-                            : 'settings-switch'
-                        }
-                        onClick={() =>
-                          alternarPreferencia(item.id)
-                        }
-                      >
-                        <span />
+                  <div className="settings-card settings-card--linha">
+                    <div className="settings-option">
+                      <div className="settings-option-texto">
+                        <h3>Sair da conta</h3>
+                        <p>Encerra a sessão neste navegador.</p>
+                      </div>
+                      <button type="button" className="settings-botao-secundario" onClick={sair}>
+                        Sair
                       </button>
                     </div>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {secao === 'conta' && (
-              <>
-                <div className="settings-titulo-secao">
-                  <span className="settings-icone-grande">
-                    <IconeSecao id="conta" />
-                  </span>
-
-                  <div>
-                    <h2>Minha conta</h2>
-                    <p>Consulte os dados básicos da sua conta.</p>
                   </div>
-                </div>
+                </>
+              )}
 
-                <div className="settings-card">
-                  <div className="settings-info-conta">
-                    <span className="settings-avatar">S</span>
+              {secao === 'trocas' && (
+                <>
+                  <TituloSecao
+                    id="trocas"
+                    titulo="Preferências de troca"
+                    descricao="Onde e quando você pode fazer suas trocas. Aparece no seu perfil e nos filtros do Feed."
+                  />
 
-                    <div>
-                      <h3>Seu perfil Swappify</h3>
-                      <p>
-                        Gerencie suas informações na tela de perfil.
-                      </p>
-                    </div>
-                  </div>
-
-                  <Link
-                    to="/perfil"
-                    className="settings-botao-link"
-                  >
-                    Editar perfil
-                  </Link>
-                </div>
-              </>
-            )}
-
-            {secao === 'seguranca' && (
-              <>
-                <div className="settings-titulo-secao">
-                  <span className="settings-icone-grande">
-                    <IconeSecao id="seguranca" />
-                  </span>
-
-                  <div>
-                    <h2>Privacidade e segurança</h2>
-                    <p>Gerencie o acesso à sua conta.</p>
-                  </div>
-                </div>
-
-                <div className="settings-card">
-                  <div className="settings-option">
-                    <div className="settings-option-texto">
-                      <h3>Dados da conta</h3>
-                      <p>Revise suas informações no perfil.</p>
-                    </div>
-
-                    <Link
-                      to="/perfil"
-                      className="settings-text-link"
-                    >
-                      Acessar
-                    </Link>
+                  <div className="settings-card">
+                    <dl className="settings-resumo">
+                      <div>
+                        <dt>Localização</dt>
+                        <dd>{textoLocal || <span className="settings-vazio">Não informada</span>}</dd>
+                      </div>
+                      <div>
+                        <dt>Dias</dt>
+                        <dd>{disponibilidade?.dias || <span className="settings-vazio">Não informados</span>}</dd>
+                      </div>
+                      <div>
+                        <dt>Horários</dt>
+                        <dd>{disponibilidade?.horarios || <span className="settings-vazio">Não informados</span>}</dd>
+                      </div>
+                      <div>
+                        <dt>Atendimento</dt>
+                        <dd>{disponibilidade?.atendimentos || <span className="settings-vazio">Não informado</span>}</dd>
+                      </div>
+                    </dl>
                   </div>
 
-                  <div className="settings-aviso">
-                    A alteração de senha e as opções de privacidade
-                    precisam ser conectadas aos serviços de autenticação
-                    do projeto.
+                  <div className="settings-acoes">
+                    <p className="settings-ajuda">
+                      {disponibilidade
+                        ? 'Essas informações ajudam outras pessoas a encontrar trocas compatíveis com você.'
+                        : 'Preencha sua disponibilidade para aparecer no filtro de atendimento do Feed.'}
+                    </p>
+                    <Link to="/perfil" className="settings-botao-link">Editar no perfil</Link>
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
 
-            {secao === 'trocas' && (
-              <>
-                <div className="settings-titulo-secao">
-                  <span className="settings-icone-grande">
-                    <IconeSecao id="trocas" />
-                  </span>
+              {secao === 'notificacoes' && (
+                <>
+                  <TituloSecao id="notificacoes" titulo="Notificações" descricao="Escolha os avisos que deseja receber." />
 
-                  <div>
-                    <h2>Preferências de troca</h2>
-                    <p>Organize como você deseja negociar.</p>
-                  </div>
-                </div>
-
-                <div className="settings-card">
-                  <div className="settings-option">
-                    <div className="settings-option-texto">
-                      <h3>Localização e disponibilidade</h3>
-                      <p>
-                        Informe onde e quando pode realizar suas trocas.
-                      </p>
-                    </div>
-
-                    <Link
-                      to="/perfil"
-                      className="settings-text-link"
-                    >
-                      Editar
-                    </Link>
+                  <div className="settings-card">
+                    {NOTIFICACOES.map((item) => (
+                      <div className="settings-option" key={item.id}>
+                        <div className="settings-option-texto">
+                          <h3>{item.titulo}</h3>
+                          <p>{item.descricao}</p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={preferencias[item.id]}
+                          aria-label={item.titulo}
+                          className={preferencias[item.id] ? 'settings-switch ligado' : 'settings-switch'}
+                          onClick={() => alternarPreferencia(item.id)}
+                        >
+                          <span />
+                        </button>
+                      </div>
+                    ))}
                   </div>
 
-                  <p className="settings-ajuda">
-                    Essas informações ajudam outros usuários a encontrar
-                    oportunidades de permuta compatíveis com você.
+                  <p className="settings-salvo" role="status">
+                    {salvo ? '✓ Salvo automaticamente neste navegador.' : 'As escolhas são salvas automaticamente neste navegador.'}
                   </p>
-                </div>
-              </>
-            )}
+                </>
+              )}
 
-            {secao === 'notificacoes' && (
-              <div className="settings-acoes">
-                <p
-                  role="status"
-                  className="settings-mensagem"
-                >
-                  {mensagem}
-                </p>
+              {secao === 'seguranca' && (
+                <>
+                  <TituloSecao id="seguranca" titulo="Privacidade e segurança" descricao="Gerencie o acesso à sua conta." />
 
-                <button
-                  type="button"
-                  className="settings-salvar"
-                  onClick={salvar}
-                >
-                  Salvar preferências
-                </button>
-              </div>
-            )}
-          </section>
-        </div>
-      </main>
+                  <div className="settings-card">
+                    <div className="settings-option">
+                      <div className="settings-option-texto">
+                        <h3>Senha</h3>
+                        <p>A troca de senha pelo app vai chegar em breve.</p>
+                      </div>
+                      <span className="settings-selo">Em breve</span>
+                    </div>
+                    <div className="settings-option">
+                      <div className="settings-option-texto">
+                        <h3>Quem vê seus dados</h3>
+                        <p>Seu e-mail, bairro e CEP não aparecem no seu perfil público.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="settings-card settings-perigo">
+                    <div className="settings-option">
+                      <div className="settings-option-texto">
+                        <h3>Excluir conta</h3>
+                        <p>Apaga sua conta e tudo o que você publicou no Swappify. Não dá para desfazer.</p>
+                      </div>
+                      <button type="button" className="settings-botao-perigo" onClick={() => setExcluindoConta(true)}>
+                        Excluir conta
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+        </main>
       </ComBarraLateral>
+
+      {excluindoConta && (
+        <ExcluirContaModal
+          onCancelar={() => setExcluindoConta(false)}
+          onExcluida={() => navigate('/login', { replace: true })}
+        />
+      )}
     </div>
   );
 }
