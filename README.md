@@ -55,13 +55,44 @@ Versione frontend/package.json e frontend/package-lock.json juntos.
 
 ## Variáveis de ambiente
 
-A página inicial não exige .env. O arquivo .env.example reserva variáveis para a futura integração com Supabase, ainda não implementada.
-Quando necessário, copie .env.example para .env e preencha os valores. Reinicie o ambiente com `docker compose up -d` após mudanças.
-Variáveis VITE_ são públicas; não inclua segredos nelas.
+O backend usa PostgreSQL hospedado no Supabase. Para utilizar cadastro, login e os
+demais recursos que gravam dados, crie `backend/.env` a partir de
+`backend/.env.example` e preencha `DB_HOST`, `DB_USERNAME` e `DB_PASSWORD` com os
+dados do projeto. O arquivo `.env`, o `APP_KEY` e senhas nunca devem ser enviados ao
+Git. Reinicie o ambiente com `docker compose up -d` após mudanças.
+
+As variáveis `VITE_` são públicas: não inclua segredos nelas. As variáveis
+`VITE_SUPABASE_*` não são necessárias para o funcionamento atual, pois o frontend
+se comunica com a API Laravel.
 
 ## Backend Laravel
 
 Consulte backend/README.md para detalhes. Para conferir a API: docker compose exec backend php artisan test. Para ver os logs: docker compose logs -f backend.
 
-O CRUD do próprio usuário já tem cadastro, login, consulta, edição, exclusão e logout.
-Veja [o guia de usuários](backend/docs/usuarios.md) para testar sem Supabase e integrar o futuro frontend.
+O projeto já conta com autenticação e perfil de usuário, serviços e categorias,
+postagens (curtidas e comentários), interesses, matches, chat, portfólio,
+agendamentos e troca de senha.
+
+## Deploy em produção
+
+O `Dockerfile` da raiz prepara uma única aplicação para o Railway: ele compila o
+React e o entrega pelo Laravel na mesma origem, inclusive nas rotas `/api`.
+
+No Railway, use a raiz do repositório como diretório de build e configure ao menos:
+
+```text
+APP_KEY=<resultado de php artisan key:generate --show>
+APP_URL=https://<domínio-da-aplicação>
+FRONTEND_URL=https://<domínio-da-aplicação>
+DB_CONNECTION=pgsql
+DB_HOST=<host-do-Supabase>
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=<usuário-do-Supabase>
+DB_PASSWORD=<senha-do-Supabase>
+DB_SSLMODE=require
+```
+
+Use `RUN_MIGRATIONS=true` apenas no deploy que precisa aplicar migrations; depois,
+remova ou altere essa variável para `false`. Antes do deploy final, a branch `dev`
+deve entrar em `main` por pull request.

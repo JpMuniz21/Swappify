@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint de PRODUÇÃO. Todas as configurações vêm das variáveis de ambiente do Render
+# Entrypoint de PRODUÇÃO. Todas as configurações vêm das variáveis de ambiente do Railway
 # (não existe .env dentro da imagem).
 set -eu
 cd /var/www/html
