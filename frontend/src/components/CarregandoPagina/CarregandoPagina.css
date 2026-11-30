@@ -1,0 +1,38 @@
+.carregando-pagina {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f5ff;
+}
+
+.carregando-pagina-indicador {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e6d8f1;
+  border-top-color: var(--roxo-escuro);
+  border-radius: 50%;
+  opacity: 0;
+  /* só aparece se demorar mais que 0,3 s */
+  animation:
+    carregando-pagina-aparecer 0.2s ease 0.3s forwards,
+    carregando-pagina-girar 0.8s linear infinite;
+}
+
+@keyframes carregando-pagina-aparecer {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes carregando-pagina-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carregando-pagina-indicador {
+    animation: carregando-pagina-aparecer 0.2s ease 0.3s forwards;
+  }
+}
