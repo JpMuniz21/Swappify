@@ -6,12 +6,17 @@ import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import EstadoVazio from '../../components/EstadoVazio/EstadoVazio';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import { logout } from '../../services/authService';
-import { listarPostagens, criarPostagem, excluirPostagem } from '../../services/postagemService';
+import { listarPostagens, listarCidades, criarPostagem, excluirPostagem } from '../../services/postagemService';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
+import { CATEGORIAS_SERVICO } from '../../utils/catalogoServicos';
 import './Feed.css';
 
-const INTERESSES = ['Design', 'Marketing', 'Tecnologia', 'Educação', 'Pet'];
-const FILTROS = { servico: '', cidade: '', distancia: '', disponibilidade: '', interesses: [] };
+// categorias = as do catálogo de serviços do perfil (Beleza & Estética, Cuidados com Pets, Culinária...)
+// + "Outros" para quem oferece algo fora da lista (encanador, contador...). Só no Feed: o perfil tem o "personalizado"
+const CATEGORIAS = [...CATEGORIAS_SERVICO, 'Outros'];
+// filtros feitos no servidor (GET /postagens?categoria=&cidade=&atendimento=)
+const FILTROS = { servico: '', cidade: '', atendimento: '' };
+const ATENDIMENTOS = ['Presencial', 'Online'];
 
 function tempoRelativo(data) {
   if (!data) return '';
@@ -26,7 +31,7 @@ function tempoRelativo(data) {
 }
 
 // Converte a postagem da API (PostagemResource) para o formato usado pelo card.
-// A categoria escolhida no composer é salva em "titulo".
+// A categoria escolhida no composer fica na coluna "categoria".
 function paraPost(api) {
   return {
     id: api.id,
@@ -37,7 +42,8 @@ function paraPost(api) {
     horario: tempoRelativo(api.data_publicacao),
     texto: api.conteudo,
     imagem: api.url_anexo || null,
-    servico: INTERESSES.includes(api.titulo) ? api.titulo : '',
+    servico: api.categoria ?? '',
+    cidade: api.usuario?.cidade ?? '',
   };
 }
 
@@ -82,7 +88,10 @@ export default function Feed() {
   const [publicando, setPublicando] = useState(false);
   const [filtros, setFiltros] = useState(FILTROS);
   const [aplicados, setAplicados] = useState(FILTROS);
-  const [mais, setMais] = useState(false);
+  const [pagina, setPagina] = useState(1);
+  const [temMais, setTemMais] = useState(false);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [cidades, setCidades] = useState([]);
   const [aviso, setAviso] = useState('');
   const [filtrosRecolhidos, setFiltrosRecolhidos] = useState(lerFiltrosRecolhidos);
 
@@ -99,14 +108,67 @@ export default function Feed() {
   const [postParaApagar, setPostParaApagar] = useState(null);
   const [apagandoId, setApagandoId] = useState(null);
 
+  // recarrega do zero sempre que os filtros aplicados mudam
+  // ("carregando" é ligado por quem muda os filtros, em aplicarFiltros)
   useEffect(() => {
     let ativo = true;
-    listarPostagens()
-      .then((lista) => { if (ativo) setPosts(lista.map(paraPost)); })
+    listarPostagens({ categoria: aplicados.servico, cidade: aplicados.cidade, atendimento: aplicados.atendimento })
+      .then(({ postagens, temMais: haMais }) => {
+        if (!ativo) return;
+        setPosts(postagens.map(paraPost));
+        setPagina(1);
+        setTemMais(haMais);
+      })
       .catch(() => { if (ativo) setAviso('Não foi possível carregar as publicações.'); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
+  }, [aplicados]);
+
+  // opções do filtro de localização: só cidades que têm publicação
+  useEffect(() => {
+    let ativo = true;
+    listarCidades()
+      .then((lista) => { if (ativo) setCidades(lista); })
+      .catch(() => { /* sem a lista, o filtro de cidade fica só com "Todas as cidades" */ });
+    return () => { ativo = false; };
   }, []);
+
+  function aplicarFiltros(novos) {
+    const mudou = Object.keys(FILTROS).some(campo => novos[campo] !== aplicados[campo]);
+    if (!mudou) return;
+    setCarregando(true);
+    setPosts([]);
+    setTemMais(false);
+    setAplicados(novos);
+  }
+
+  function limparFiltros() {
+    setFiltros(FILTROS);
+    aplicarFiltros(FILTROS);
+  }
+
+  async function carregarMais() {
+    setCarregandoMais(true);
+    try {
+      const { postagens, temMais: haMais } = await listarPostagens({
+        pagina: pagina + 1,
+        categoria: aplicados.servico,
+        cidade: aplicados.cidade,
+        atendimento: aplicados.atendimento,
+      });
+      // ignora repetidos (um post novo no topo empurra os outros uma posição para a próxima página)
+      setPosts(atual => {
+        const ids = new Set(atual.map(p => p.id));
+        return [...atual, ...postagens.map(paraPost).filter(p => !ids.has(p.id))];
+      });
+      setPagina(pagina + 1);
+      setTemMais(haMais);
+    } catch {
+      setAviso('Não foi possível carregar mais publicações.');
+    } finally {
+      setCarregandoMais(false);
+    }
+  }
 
   function escolherMidia() {
     inputArquivoRef.current?.click();
@@ -148,6 +210,7 @@ export default function Feed() {
     try {
       const criada = await criarPostagem({
         titulo: servicoSelecionado || 'Publicação',
+        categoria: servicoSelecionado,
         conteudo,
         anexo: arquivo,
       });
@@ -195,16 +258,7 @@ export default function Feed() {
     }
   }
 
-  const visiveis = posts.filter(post =>
-    (!aplicados.servico || post.servico === aplicados.servico) &&
-    (!aplicados.cidade || post.cidade === aplicados.cidade) &&
-    (!aplicados.distancia || (post.distancia != null && post.distancia <= Number(aplicados.distancia))) &&
-    (!aplicados.disponibilidade || post.disponibilidade === aplicados.disponibilidade) &&
-    (!aplicados.interesses.length || aplicados.interesses.includes(post.servico))
-  );
-
-  const filtrosAtivos = ['servico', 'cidade', 'distancia', 'disponibilidade'].filter(campo => aplicados[campo]).length
-    + aplicados.interesses.length;
+  const filtrosAtivos = Object.keys(FILTROS).filter(campo => aplicados[campo]).length;
 
   return (
     <div className="feed-page">
@@ -251,7 +305,7 @@ export default function Feed() {
                   onChange={e => setServicoSelecionado(e.target.value)}
                 >
                   <option value="">Categoria da troca...</option>
-                  {INTERESSES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                  {CATEGORIAS.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                 </select>
               </div>
 
@@ -271,7 +325,7 @@ export default function Feed() {
           )}
 
           <div className="feed-posts">
-            {visiveis.map(post => (
+            {posts.map(post => (
               <article className="feed-post" key={post.id}>
                 <header className="feed-post-header">
                   <Link to={`/perfil/${post.usuarioId}`} className="feed-author-avatar" aria-label={`Ver perfil de ${post.nome}`}>
@@ -306,15 +360,21 @@ export default function Feed() {
               </article>
             ))}
 
+            {!carregando && temMais && (
+              <button type="button" className="feed-carregar-mais" onClick={carregarMais} disabled={carregandoMais}>
+                {carregandoMais ? 'Carregando…' : 'Carregar mais publicações'}
+              </button>
+            )}
+
             {carregando && <Esqueleto variante="post" quantidade={2} rotulo="Carregando publicações" />}
 
-            {!carregando && !visiveis.length && (posts.length ? (
+            {!carregando && !posts.length && (filtrosAtivos ? (
               <EstadoVazio
                 icone="busca"
                 titulo="Nenhuma publicação encontrada"
                 texto="Nenhum post combina com esses filtros. Tente tirar algum deles."
               >
-                <button type="button" className="estado-vazio-btn" onClick={() => { setFiltros(FILTROS); setAplicados(FILTROS); }}>
+                <button type="button" className="estado-vazio-btn" onClick={limparFiltros}>
                   Limpar filtros
                 </button>
               </EstadoVazio>
@@ -345,37 +405,26 @@ export default function Feed() {
           <div className="feed-filter-heading">
             <h2>Filtrar</h2>
             <div className="feed-filter-heading-acoes">
-              <button onClick={() => { setFiltros(FILTROS); setAplicados(FILTROS); }}>Limpar</button>
+              <button type="button" onClick={limparFiltros}>Limpar</button>
               <button type="button" className="feed-filtros-recolher" onClick={alternarFiltros} aria-label="Recolher filtros" data-dica="Recolher filtros" aria-expanded="true">
                 <Icone tipo="direita" />
               </button>
             </div>
           </div>
-          <form onSubmit={e => { e.preventDefault(); setAplicados({ ...filtros, interesses: [...filtros.interesses] }); }}>
+          <form onSubmit={e => { e.preventDefault(); aplicarFiltros({ ...filtros }); }}>
             {[
-              ['servico', 'O que você precisa?', 'Qualquer serviço', INTERESSES],
-              ['cidade', 'Localização', 'Todas as cidades', ['Fortaleza', 'São Paulo', 'Rio de Janeiro']],
-              ['distancia', 'Distância', 'Qualquer distância', ['5', '15', '30', '50']],
-              ['disponibilidade', 'Disponibilidade', 'Qualquer dia', ['Durante a semana', 'Fim de semana']],
+              ['servico', 'O que você precisa?', 'Qualquer serviço', CATEGORIAS],
+              ['cidade', 'Localização', 'Todas as cidades', cidades],
+              ['atendimento', 'Atendimento', 'Online ou presencial', ATENDIMENTOS],
             ].map(([campo, titulo, placeholder, opcoes]) => (
               <label className="feed-filter-field" key={campo} htmlFor={`feed-${campo}`}>
                 {titulo}
                 <select id={`feed-${campo}`} value={filtros[campo]} onChange={e => setFiltros({ ...filtros, [campo]: e.target.value })}>
                   <option value="">{placeholder}</option>
-                  {opcoes.map(opcao => <option key={opcao} value={opcao}>{campo === 'distancia' ? `Até ${opcao} km` : opcao}</option>)}
+                  {opcoes.map(opcao => <option key={opcao} value={opcao}>{opcao}</option>)}
                 </select>
               </label>
             ))}
-            <fieldset className="feed-interests">
-              <legend>Interesses em comum</legend>
-              {INTERESSES.slice(0, mais ? undefined : 4).map(interesse => (
-                <label key={interesse}>
-                  <input type="checkbox" checked={filtros.interesses.includes(interesse)} onChange={e => setFiltros({ ...filtros, interesses: e.target.checked ? [...filtros.interesses, interesse] : filtros.interesses.filter(item => item !== interesse) })} />
-                  {interesse}
-                </label>
-              ))}
-              <button type="button" onClick={() => setMais(!mais)}>{mais ? 'Ver menos' : 'Ver mais'} ⌄</button>
-            </fieldset>
             <button type="submit" className="feed-apply">Aplicar filtros</button>
           </form>
         </aside>

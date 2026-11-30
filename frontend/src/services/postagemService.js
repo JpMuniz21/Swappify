@@ -1,18 +1,36 @@
 import { requisitar } from './authService';
 
 // GET /postagens é público e paginado (15 por página): { data: [...], meta, links }.
-export const listarPostagens = async () => {
-  const resposta = await requisitar('/postagens');
+// Filtros opcionais, feitos no servidor: categoria, cidade (do autor) e atendimento (Presencial/Online).
+export const listarPostagens = async ({ pagina = 1, categoria, cidade, atendimento } = {}) => {
+  const params = new URLSearchParams({ page: String(pagina) });
+  if (categoria) params.set('categoria', categoria);
+  if (cidade) params.set('cidade', cidade);
+  if (atendimento) params.set('atendimento', atendimento);
+
+  const resposta = await requisitar(`/postagens?${params}`);
+  const meta = resposta?.meta;
+  return {
+    postagens: resposta?.data ?? [],
+    temMais: Boolean(meta && meta.current_page < meta.last_page),
+  };
+};
+
+// Cidades dos autores com publicação no ar (opções do filtro de localização).
+export const listarCidades = async () => {
+  const resposta = await requisitar('/postagens/cidades');
   return resposta?.data ?? [];
 };
 
 // POST /postagens exige login + CSRF. O backend define autor, data e status.
-export const criarPostagem = async ({ titulo, conteudo, url_anexo, anexo }) => {
-  let corpo = { titulo, conteudo, url_anexo };
+// categoria: uma do catálogo de serviços (ou vazio, sem categoria)
+export const criarPostagem = async ({ titulo, categoria, conteudo, url_anexo, anexo }) => {
+  let corpo = { titulo, categoria: categoria || null, conteudo, url_anexo };
 
   if (anexo) {
     corpo = new FormData();
     corpo.append("titulo", titulo);
+    if (categoria) corpo.append("categoria", categoria);
     corpo.append("conteudo", conteudo);
     corpo.append("anexo", anexo);
   }

@@ -33,15 +33,10 @@
 .feed-filter-heading button { border: none; background: none; color: #a172c2; font-size: 11px; }
 .feed-filter-field { display: block; font-size: 10px; margin-bottom: 24px; color: #665d6c; }
 .feed-filter-field select { display: block; width: 100%; margin-top: 8px; border: 1px solid #d8d4dc; border-radius: 5px; background: #fff; padding: 8px 5px; font-size: 10px; color: #776f7d; }
-.feed-interests { border: none; border-top: 1px solid #ded9e1; padding: 18px 0 0; margin: 30px 0 15px; }
-.feed-interests legend { float: left; width: 100%; font-size: 10px; margin-bottom: 14px; color: #665d6c; }
-.feed-interests label { display: flex; align-items: center; gap: 8px; clear: both; font-size: 10px; color: #807786; margin: 8px 0; }
-.feed-interests input { accent-color: var(--roxo-escuro); width: 13px; height: 13px; margin: 0; }
-.feed-interests button { color: #9467ae; border: none; background: none; padding: 8px 0 0; font-size: 10px; }
 .feed-apply { display: block; border: none; border-radius: 20px; padding: 9px 20px; background: var(--roxo-escuro); color: #fff; font-size: 11px; margin: 0 auto; }
 .feed-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 @media (max-width: 1100px) { .feed-layout { grid-template-columns: minmax(0, 1fr) 220px; } .feed-main { padding-inline: 20px; } .feed-composer { padding-inline: 20px; } .feed-filters { padding-inline: 18px; } }
-@media (max-width: 850px) { .feed-layout { grid-template-columns: minmax(0, 1fr); } .feed-filters { grid-column: 1; grid-row: 1; margin: 20px 20px 0; border-radius: 12px; } .feed-filters form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .feed-filter-field { margin: 0; } .feed-filter-heading { margin-bottom: 14px; } .feed-interests { margin: 10px 0; } .feed-apply { align-self: end; margin-bottom: 10px; } .feed-main { grid-column: 1; grid-row: 2; } }
+@media (max-width: 850px) { .feed-layout { grid-template-columns: minmax(0, 1fr); } .feed-filters { grid-column: 1; grid-row: 1; margin: 20px 20px 0; border-radius: 12px; } .feed-filters form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .feed-filter-field { margin: 0; } .feed-filter-heading { margin-bottom: 14px; } .feed-apply { align-self: end; margin-bottom: 10px; } .feed-main { grid-column: 1; grid-row: 2; } }
 @media (max-width: 580px) { .feed-layout { display: flex; flex-direction: column; } .feed-filters { margin: 14px 14px 0; } .feed-main { padding: 18px 14px 32px; } .feed-posts { margin-top: 20px; } .feed-composer textarea { font-size: 13px; } }
 
 /* ===== Composer e posts (adicionado em "adicionando post no feed") ===== */
@@ -233,10 +228,7 @@ a.feed-author-avatar { flex-shrink: 0; }
 .feed-filter-heading h2 { font-size: 16px; }
 .feed-filter-heading button { font-size: 13px; }
 .feed-filter-field,
-.feed-interests legend { font-size: 13px; }
-.feed-filter-field select,
-.feed-interests label,
-.feed-interests button { font-size: 13px; }
+.feed-filter-field select { font-size: 13px; }
 .feed-apply { font-size: 14px; }
 
 /* caixa de postar e posts com a mesma largura, centralizados */
@@ -447,3 +439,26 @@ a.feed-author-avatar { flex-shrink: 0; }
 .feed-post-apagar:hover:not(:disabled),
 .feed-post-apagar:focus-visible { background: #fdecec; color: #c0392b; }
 .feed-post-apagar:disabled { opacity: 0.4; cursor: wait; }
+
+/* "Carregar mais" no fim do feed (a API manda 15 publicações por vez) */
+.feed-carregar-mais {
+  align-self: center;
+  padding: 10px 22px;
+  border: 1px solid #e3d6ee;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--roxo-escuro);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.feed-carregar-mais:hover:not(:disabled) {
+  background: #f5effc;
+  border-color: #d3bfe4;
+}
+
+.feed-carregar-mais:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
