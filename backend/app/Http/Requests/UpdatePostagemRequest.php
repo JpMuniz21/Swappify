@@ -21,6 +21,7 @@ class UpdatePostagemRequest extends FormRequest
     {
         return [
             'titulo' => ['sometimes', 'required', 'string', 'max:120'],
+            'categoria' => ['sometimes', 'nullable', 'string', 'max:60'],
             'conteudo' => ['sometimes', 'required', 'string', 'max:5000'],
             'url_anexo' => ['sometimes', 'nullable', 'url', 'max:2048'],
             'usuario_id' => ['prohibited'],

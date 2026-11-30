@@ -36,7 +36,23 @@ class User extends Authenticatable
             'password' => 'hashed', // Nunca armazena a senha em texto.
             'registered_at' => 'date', // Preserva o campo introduzido na dev.
             'disponibilidade' => 'array', // JSON no banco, objeto na API.
+            'ultimo_acesso' => 'datetime', // status de atividade no chat
         ];
+    }
+
+    // Faixa de atividade mostrada no chat, sem o horário exato (menos invasivo que "visto às 14:32"):
+    // online (usou o app nos últimos 2 min) | hoje | semana | antigo | null (nunca registrado)
+    public function atividade(): ?string
+    {
+        $ultimo = $this->ultimo_acesso;
+
+        return match (true) {
+            $ultimo === null => null,
+            $ultimo->gt(now()->subMinutes(2)) => 'online',
+            $ultimo->isToday() => 'hoje',
+            $ultimo->gt(now()->subDays(7)) => 'semana',
+            default => 'antigo',
+        };
     }
 
     public function localizacao(): BelongsTo
@@ -66,6 +82,26 @@ class User extends Authenticatable
                     ->orWhere('usuario_2_id', $this->id)
             ))
             ->count();
+    }
+
+    // Taxa de conclusão: dos encontros que já terminaram (concluídos ou cancelados),
+    // quantos % foram concluídos. null quando ainda não terminou nenhum.
+    public function taxaConclusao(): ?int
+    {
+        $porStatus = Agendamento::query()
+            ->whereIn('status', ['concluida', 'cancelada'])
+            ->whereHas('troca', fn ($match) => $match->where(
+                fn ($participantes) => $participantes
+                    ->where('usuario_1_id', $this->id)
+                    ->orWhere('usuario_2_id', $this->id)
+            ))
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $finalizados = (int) $porStatus->sum();
+
+        return $finalizados ? (int) round(100 * (int) ($porStatus['concluida'] ?? 0) / $finalizados) : null;
     }
 
     public function servicos(): HasMany

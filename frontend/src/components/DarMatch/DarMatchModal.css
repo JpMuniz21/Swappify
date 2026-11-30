@@ -1,0 +1,157 @@
+.dar-match-texto {
+  margin: 0;
+  color: #4b4255;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.dar-match-erro {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.85rem;
+}
+
+.dar-match-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dar-match-opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e3d6ee;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dar-match-opcao:hover {
+  background: #faf6fd;
+}
+
+.dar-match-opcao.ativa {
+  border-color: var(--roxo-escuro);
+  background: #f5effc;
+}
+
+.dar-match-opcao input {
+  margin: 0;
+  accent-color: var(--roxo-escuro);
+}
+
+.dar-match-opcao strong {
+  display: block;
+  color: #382b43;
+  font-size: 0.92rem;
+}
+
+.dar-match-opcao small {
+  display: block;
+  margin-top: 2px;
+  color: #7a7183;
+  font-size: 0.78rem;
+}
+
+.dar-match-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dar-match-link {
+  margin-right: auto;
+  color: var(--roxo-escuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dar-match-link:hover {
+  text-decoration: underline;
+}
+
+.dar-match-voltar,
+.dar-match-confirmar {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 9999px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dar-match-voltar {
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+}
+
+.dar-match-confirmar {
+  background: var(--roxo-escuro);
+  color: #ffffff;
+}
+
+.dar-match-voltar:disabled,
+.dar-match-confirmar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* aviso: escolhi um serviço mas ainda não tenho serviços (sem eles não vira match) */
+.dar-match-aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff6e5;
+  color: #7a5200;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  animation: dar-match-aviso-entrar 0.2s ease;
+}
+
+.dar-match-aviso p {
+  margin: 0;
+}
+
+.dar-match-aviso-btn {
+  padding: 7px 14px;
+  border-radius: 9999px;
+  background: #7a5200;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dar-match-aviso-btn:hover {
+  background: #5e3f00;
+}
+
+@keyframes dar-match-aviso-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dar-match-aviso {
+    animation: none;
+  }
+}

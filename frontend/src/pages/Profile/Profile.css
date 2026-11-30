@@ -14,6 +14,15 @@
   justify-content: center;
 }
 
+.perfil-conteudo {
+  width: 100%;
+  max-width: 960px;
+}
+
+.perfil-conteudo .completar-perfil {
+  max-width: none;
+}
+
 .perfil-card-container {
   width: 100%;
   max-width: 960px;
@@ -122,8 +131,8 @@
 
 .perfil-btn-editar-perfil:hover {
   background-color: #f7f4fb;
-  border-color: var(--roxo-claro, #b884d6);
-  color: var(--roxo-escuro, #3f2650);
+  border-color: var(--roxo-claro);
+  color: var(--roxo-escuro);
 }
 
 /* coluna direita: metricas e sobre mim */
@@ -218,7 +227,7 @@
 .perfil-sobre-alterar-btn {
   background: rgba(63, 38, 80, 0.08);
   border: 1px solid rgba(63, 38, 80, 0.2);
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 4px 14px;
@@ -292,7 +301,7 @@
 }
 
 .perfil-sobre-btn-salvar {
-  background-color: #3f2650;
+  background-color: var(--roxo-escuro);
   border: none;
   color: #ffffff;
   font-size: 0.775rem;
@@ -347,7 +356,7 @@
 }
 
 .perfil-oferecimento-ver-tudo:hover {
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
   background-color: #f1ecf6;
   text-decoration: underline;
 }
@@ -374,11 +383,11 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 2px solid #3f2650;
+  border: 2px solid var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   background: transparent;
   cursor: pointer;
   margin-bottom: 12px;
@@ -516,7 +525,7 @@
 .modal-input:focus,
 .modal-textarea:focus,
 .modal-select:focus {
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
   box-shadow: 0 0 0 3px rgba(184, 132, 214, 0.2);
 }
 
@@ -527,7 +536,7 @@
 }
 
 .modal-btn-submit {
-  background-color: var(--roxo-escuro, #3f2650);
+  background-color: var(--roxo-escuro);
   color: #ffffff;
   border: none;
   padding: 10px 22px;
@@ -593,7 +602,7 @@
 }
 
 .perfil-portfolio-ver-tudo:hover {
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
   text-decoration: underline;
 }
 
@@ -780,7 +789,7 @@
   border: none;
   border-radius: 50%;
   background-color: rgba(255, 255, 255, 0.92);
-  color: #3f2650;
+  color: var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -857,6 +866,20 @@
   .portfolio-acao-toque {
     display: flex;
   }
+}
+
+/* item do portfolio ampliado: foto inteira (sem cortar), o mais larga possivel */
+.modal-content.modal-portfolio-ampliado {
+  max-width: 860px;
+}
+
+.portfolio-ampliado-img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background-color: #f7f4fb;
+  display: block;
 }
 
 /* modal de editar foto do portfolio */
@@ -1031,6 +1054,18 @@
   padding-top: 28px;
 }
 
+.perfil-disponibilidade-secao--destaque {
+  animation: destaque-disponibilidade 1.2s ease-out;
+}
+
+@keyframes destaque-disponibilidade {
+  0% { transform: translateY(0); }
+  20% { transform: translateY(-7px); }
+  42% { transform: translateY(0); }
+  62% { box-shadow: 0 0 0 8px rgba(121, 75, 168, 0.12); border-radius: 20px; }
+  100% { box-shadow: 0 0 0 0 rgba(121, 75, 168, 0); }
+}
+
 .perfil-disponibilidade-titulo-central {
   margin: 0 0 18px 0;
   font-size: 1.35rem;
@@ -1098,7 +1133,7 @@
 .disponibilidade-edit-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   background-color: #ede5f5;
   padding: 4px 12px;
   border-radius: 9999px;
@@ -1132,7 +1167,7 @@
 .perfil-disponibilidade-alterar-btn {
   background: transparent;
   border: none;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1158,7 +1193,7 @@
 }
 
 .disponibilidade-icone-wrapper {
-  color: #3f2650;
+  color: var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1433,4 +1468,118 @@
 
 .perfil-avatar-botao:disabled {
   cursor: progress;
+}
+
+/* foto de perfil: clicar amplia (lupa); a câmera no canto troca a foto */
+.perfil-avatar-botao--ampliar {
+  cursor: zoom-in;
+}
+
+.perfil-avatar-camera {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--roxo-escuro);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(63, 38, 80, 0.25);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.perfil-avatar-camera:hover:not(:disabled) {
+  background: var(--roxo-escuro-forte);
+  transform: scale(1.06);
+}
+
+.perfil-avatar-camera:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.perfil-avatar-camera:focus-visible {
+  outline: 3px solid var(--roxo-claro);
+  outline-offset: 2px;
+}
+
+/* perfil de outra pessoa: a foto também amplia */
+.perfil-avatar-ampliar {
+  width: auto;
+  border-radius: 50%;
+}
+
+/* ===== layout do Figma: avaliações e disponibilidade lado a lado ===== */
+.perfil-grade-avaliacoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1.5px dashed #e8e3ef;
+}
+
+.perfil-grade-coluna {
+  min-width: 0;
+}
+
+/* dentro da grade, cada coluna já tem o seu título; tira o espaço/linha de seção solta */
+.perfil-grade-coluna .perfil-disponibilidade-secao {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* avaliações sem a caixa própria, para combinar com a disponibilidade ao lado */
+.perfil-grade-coluna .avaliacoes-perfil {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.perfil-grade-coluna .avaliacoes-perfil-titulo {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .perfil-grade-avaliacoes {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+/* botão "Ver publicações" (embaixo da foto, como o "Editar perfil") */
+.perfil-btn-publicacoes {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 9999px;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.perfil-btn-publicacoes:hover {
+  background: #e6d8f1;
+}
+
+.perfil-btn-publicacoes:focus-visible {
+  outline: 3px solid var(--roxo-claro);
+  outline-offset: 2px;
 }

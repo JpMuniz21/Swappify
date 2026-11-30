@@ -1,12 +1,31 @@
 import defaultAvatar from '../../../assets/avatar-padrao.svg';
 import './TrocaCard.css';
 
+const IconeChat = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  </svg>
+);
+
+const IconePerfil = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+  </svg>
+);
+
+// Ações de cada status (dados reais):
+// - em andamento: conversar, ver detalhes, agendar (a troca é concluída pelo agendamento)
+// - aguardando você: ver perfil, aceitar (escolhendo um serviço da pessoa) ou recusar
+// - concluída: conversar, ver histórico de encontros e avaliar (até 14 dias depois do encontro)
+// - cancelada: ver perfil
 export default function TrocaCard({
   troca,
   onConversar,
   onVerDetalhes,
-  onConcluir,
+  onAgendar,
   onAceitar,
+  onVerPerfil,
   onRecusar,
   onAvaliar,
 }) {
@@ -76,43 +95,43 @@ export default function TrocaCard({
   }
 
   function renderAcoes() {
+    const conversar = (
+      <button
+        type="button"
+        className="troca-btn troca-btn--chat"
+        onClick={() => onConversar?.(troca)}
+        aria-label={`Conversar com ${parceiro?.nome} no Chat`}
+      >
+        <IconeChat />
+        Conversar
+      </button>
+    );
+
+    const verPerfil = (
+      <button type="button" className="troca-btn troca-btn--secundario" onClick={() => onVerPerfil?.(troca)}>
+        <IconePerfil />
+        Ver perfil
+      </button>
+    );
+
     if (status === 'em_andamento') {
       return (
         <div className="troca-card-acoes">
-          <button
-            type="button"
-            className="troca-btn troca-btn--chat"
-            onClick={() => onConversar && onConversar(troca)}
-            aria-label={`Conversar com ${parceiro?.nome} no Chat`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
-            Conversar
-          </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--secundario"
-            onClick={() => onVerDetalhes && onVerDetalhes(troca, 'detalhes')}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          {conversar}
+          <button type="button" className="troca-btn troca-btn--secundario" onClick={() => onVerDetalhes?.(troca, 'detalhes')}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" y1="16" x2="12" y2="12" />
               <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
-            Ver Detalhes
+            Ver detalhes
           </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--concluir"
-            onClick={() => onConcluir && onConcluir(troca)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <polyline points="20 6 9 17 4 12" />
+          <button type="button" className="troca-btn troca-btn--concluir" onClick={() => onAgendar?.(troca)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M7 3v4M17 3v4M3 11h18" />
             </svg>
-            Marcar como concluída
+            Agenda
           </button>
         </div>
       );
@@ -121,49 +140,15 @@ export default function TrocaCard({
     if (status === 'aguardando_voce') {
       return (
         <div className="troca-card-acoes">
-          <button
-            type="button"
-            className="troca-btn troca-btn--chat"
-            onClick={() => onConversar && onConversar(troca)}
-            aria-label={`Conversar com ${parceiro?.nome} no Chat`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
-            Conversar
-          </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--secundario"
-            onClick={() => onVerDetalhes && onVerDetalhes(troca, 'proposta')}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            Ver proposta
-          </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--aceitar"
-            onClick={() => onAceitar && onAceitar(troca)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          {verPerfil}
+          <button type="button" className="troca-btn troca-btn--aceitar" onClick={() => onAceitar?.(troca)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            Aceitar
+            Aceitar troca
           </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--recusar"
-            onClick={() => onRecusar && onRecusar(troca)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <button type="button" className="troca-btn troca-btn--recusar" onClick={() => onRecusar?.(troca)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -176,65 +161,29 @@ export default function TrocaCard({
     if (status === 'concluida') {
       return (
         <div className="troca-card-acoes">
-          <button
-            type="button"
-            className="troca-btn troca-btn--chat"
-            onClick={() => onConversar && onConversar(troca)}
-            aria-label={`Conversar com ${parceiro?.nome} no Chat`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
-            Conversar
-          </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--secundario"
-            onClick={() => onVerDetalhes && onVerDetalhes(troca, 'historico')}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          {conversar}
+          <button type="button" className="troca-btn troca-btn--secundario" onClick={() => onVerDetalhes?.(troca, 'historico')}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            Ver Histórico
+            Ver histórico
           </button>
-
-          <button
-            type="button"
-            className="troca-btn troca-btn--avaliar"
-            onClick={() => onAvaliar && onAvaliar(troca)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="#fbbd08" stroke="#d97706" strokeWidth="1.5">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            Avaliar troca
-          </button>
+          {troca.avaliacaoPendente ? (
+            <button type="button" className="troca-btn troca-btn--avaliar" onClick={() => onAvaliar?.(troca)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#fbbd08" stroke="#d97706" strokeWidth="1.5" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              Avaliar troca
+            </button>
+          ) : troca.avaliacaoEnviada && (
+            <span className="troca-avaliada">✓ Avaliada</span>
+          )}
         </div>
       );
     }
 
-    return (
-      <div className="troca-card-acoes">
-        <button
-          type="button"
-          className="troca-btn troca-btn--chat"
-          onClick={() => onConversar && onConversar(troca)}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-          Conversar
-        </button>
-        <button
-          type="button"
-          className="troca-btn troca-btn--secundario"
-          onClick={() => onVerDetalhes && onVerDetalhes(troca, 'detalhes')}
-        >
-          Ver Detalhes
-        </button>
-      </div>
-    );
+    return <div className="troca-card-acoes">{verPerfil}</div>;
   }
 
   return (
@@ -251,7 +200,10 @@ export default function TrocaCard({
           )}
         </div>
         {dataInicio && (
-          <span className="troca-card-data-inicio">Iniciada em {dataInicio}</span>
+          <span className="troca-card-data-inicio">Match em {dataInicio}</span>
+        )}
+        {troca.dataSolicitacao && (
+          <span className="troca-card-data-inicio">Recebida em {troca.dataSolicitacao}</span>
         )}
       </header>
 
@@ -337,7 +289,7 @@ export default function TrocaCard({
             </div>
             <div className="troca-servico-tag-wrapper">
               <span className="troca-servico-tag troca-servico-tag--parceiro">
-                {parceiro?.servico || 'Serviço solicitado'}
+                {parceiro?.servico || 'A escolher'}
               </span>
             </div>
           </div>

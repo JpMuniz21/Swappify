@@ -1,0 +1,398 @@
+/* página = barra lateral + conteúdo. 64px = altura da navbar */
+.com-lateral {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.com-lateral-conteudo {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.barra-lateral {
+  position: sticky;
+  top: 64px;
+  flex-shrink: 0;
+  width: 240px;
+  height: calc(100vh - 64px);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #ffffff;
+  border-right: 1px solid #ebe6f2;
+  font-family: "Jost", "Segoe UI", sans-serif;
+  /* barra de rolagem só aparece quando o mouse está em cima */
+  scrollbar-width: none;
+  z-index: 50;
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+.barra-lateral:hover {
+  scrollbar-width: thin;
+}
+
+/* altura fixa + flex: sem isto os itens (principalmente o anúncio) eram espremidos e cortados
+   quando a tela é baixa. Assim, se não couber, a lateral rola */
+.barra-lateral > * {
+  flex-shrink: 0;
+}
+
+/* ---- perfil ---- */
+.barra-lateral-perfil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--roxo-escuro);
+  transition: background 0.18s ease;
+}
+
+.barra-lateral-perfil:hover {
+  background: #f5effc;
+}
+
+.barra-lateral-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #eadcf5;
+}
+
+.barra-lateral-perfil-texto {
+  min-width: 0;
+}
+
+.barra-lateral-perfil-texto strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.barra-lateral-perfil-texto small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #757078;
+}
+
+/* ---- menu ---- */
+.barra-lateral-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 28px 0 32px;
+}
+
+.barra-lateral-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #4b4255;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.barra-lateral-item svg {
+  flex-shrink: 0;
+  color: #796e85;
+  transition: color 0.18s ease;
+}
+
+.barra-lateral-item:hover {
+  background: #f5effc;
+  color: var(--roxo-escuro);
+}
+
+.barra-lateral-item:hover svg {
+  color: var(--roxo-escuro);
+}
+
+.barra-lateral-item--ativo,
+.barra-lateral-item--ativo:hover {
+  background: linear-gradient(135deg, var(--roxo-escuro), var(--roxo-escuro-forte));
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(86, 54, 104, 0.25);
+}
+
+.barra-lateral-item--ativo svg,
+.barra-lateral-item--ativo:hover svg {
+  color: #ffffff;
+}
+
+.barra-lateral-item:focus-visible,
+.barra-lateral-perfil:focus-visible {
+  outline: 2px solid #b884d6;
+  outline-offset: 2px;
+}
+
+/* ---- botão de recolher/expandir ---- */
+.barra-lateral-alternar {
+  width: 100%;
+  margin: -16px 0 24px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: #8a8094;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---- anúncio ---- */
+.barra-lateral-anuncio {
+  margin-top: auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #eee5ef;
+  color: var(--roxo-escuro);
+}
+
+.barra-lateral-anuncio > strong {
+  display: block;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.barra-lateral-anuncio-arte {
+  min-height: 110px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 90% 10%, #faf2da, transparent 60%),
+    linear-gradient(135deg, #efe8f6, #b995cf);
+}
+
+.barra-lateral-anuncio-arte img {
+  width: 42px;
+  height: 42px;
+}
+
+.barra-lateral-anuncio-arte span {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---- só ícones: sempre no Chat (compacta) e em telas médias ---- */
+.barra-lateral--compacta {
+  width: 76px;
+  padding: 20px 12px;
+}
+
+.barra-lateral--compacta .barra-lateral-perfil-texto,
+.barra-lateral--compacta .barra-lateral-texto,
+.barra-lateral--compacta .barra-lateral-anuncio {
+  display: none;
+}
+
+.barra-lateral--compacta .barra-lateral-perfil {
+  padding: 4px;
+}
+
+/* ícone centralizado pelo padding (52px = 16 + 20 + 16), não por justify-content:
+   assim a dica abaixo sai sempre no mesmo lugar */
+.barra-lateral--compacta .barra-lateral-item {
+  padding: 12px 16px;
+}
+
+/* dica com o nome ao passar o mouse, já que só o ícone aparece.
+   position: fixed escapa da rolagem da barra; sem top/left ela nasce ao lado do ícone */
+.barra-lateral--compacta [data-dica]::after {
+  content: attr(data-dica);
+  position: fixed;
+  margin-left: 50px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #2a1a36;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 300;
+}
+
+.barra-lateral--compacta .barra-lateral-perfil[data-dica]::after {
+  margin-left: 62px;
+}
+
+.barra-lateral--compacta [data-dica]:hover::after,
+.barra-lateral--compacta [data-dica]:focus-visible::after {
+  opacity: 1;
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  /* aqui ela já fica só com ícones de qualquer jeito */
+  .barra-lateral-alternar {
+    display: none;
+  }
+
+  .barra-lateral {
+    width: 76px;
+    padding: 20px 12px;
+  }
+
+  .barra-lateral .barra-lateral-perfil-texto,
+  .barra-lateral .barra-lateral-texto,
+  .barra-lateral .barra-lateral-anuncio {
+    display: none;
+  }
+
+  .barra-lateral .barra-lateral-perfil {
+    padding: 4px;
+  }
+
+  /* ícone centralizado pelo padding (52px = 16 + 20 + 16), não por justify-content:
+     assim a dica abaixo sai sempre no mesmo lugar */
+  .barra-lateral .barra-lateral-item {
+    padding: 12px 16px;
+  }
+
+  /* dica com o nome ao passar o mouse, já que só o ícone aparece.
+     position: fixed escapa da rolagem da barra; sem top/left ela nasce ao lado do ícone */
+  .barra-lateral [data-dica]::after {
+    content: attr(data-dica);
+    position: fixed;
+    margin-left: 50px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #2a1a36;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 300;
+  }
+
+  .barra-lateral .barra-lateral-perfil[data-dica]::after {
+    margin-left: 62px;
+  }
+
+  .barra-lateral [data-dica]:hover::after,
+  .barra-lateral [data-dica]:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+/* ---- celular: barra de ícones no rodapé ---- */
+@media (max-width: 768px) {
+  .barra-lateral,
+  .barra-lateral--compacta {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 60px;
+    padding: 0 4px;
+    flex-direction: row;
+    align-items: center;
+    overflow: visible;
+    border-right: none;
+    border-top: 1px solid #ebe6f2;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    z-index: 90;
+  }
+
+  .barra-lateral-perfil,
+  .barra-lateral-texto,
+  .barra-lateral-anuncio,
+  .barra-lateral-alternar {
+    display: none;
+  }
+
+  .barra-lateral-menu {
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+    margin: 0;
+    gap: 0;
+  }
+
+  .barra-lateral-item {
+    justify-content: center;
+    padding: 10px;
+  }
+
+  .barra-lateral [data-dica]::after {
+    display: none;
+  }
+
+  /* espaço para a barra do rodapé não cobrir o fim da página */
+  .com-lateral-conteudo {
+    padding-bottom: 60px;
+  }
+
+  /* no Chat a barra do rodapé cobriria o campo de mensagem: lá ela some, como no Instagram */
+  .com-lateral--compacta .barra-lateral {
+    display: none;
+  }
+
+  .com-lateral--compacta .com-lateral-conteudo {
+    padding-bottom: 0;
+  }
+}
+
+/* ---- contador de mensagens não lidas (item Mensagens) ---- */
+.barra-lateral-contador {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #c93b2b;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* só ícones (compacta, tablet e rodapé do celular): vira uma bolinha no canto do ícone */
+.barra-lateral--compacta .barra-lateral-contador {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 0.65rem;
+  line-height: 17px;
+}
+
+@media (max-width: 1100px) {
+  .barra-lateral .barra-lateral-contador {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.65rem;
+    line-height: 17px;
+  }
+}

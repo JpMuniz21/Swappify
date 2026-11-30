@@ -1,0 +1,120 @@
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--roxo-escuro);
+  animation: estado-vazio-entrar 0.3s ease;
+}
+
+.estado-vazio-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3ebfa, #e6d6f3);
+  color: var(--roxo-escuro);
+}
+
+.estado-vazio-titulo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.estado-vazio-texto {
+  max-width: 360px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #6e6673;
+}
+
+.estado-vazio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* botão padrão para usar dentro do estado vazio */
+.estado-vazio-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--roxo-escuro), var(--roxo-escuro-forte));
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(86, 54, 104, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.estado-vazio-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(86, 54, 104, 0.32);
+}
+
+.estado-vazio-btn--secundario {
+  background: #f3ebfa;
+  color: var(--roxo-escuro-forte);
+  box-shadow: none;
+}
+
+.estado-vazio-btn--secundario:hover {
+  box-shadow: none;
+  background: #eadcf5;
+}
+
+.estado-vazio--compacto {
+  padding: 20px 12px;
+}
+
+.estado-vazio--compacto .estado-vazio-icone {
+  width: 52px;
+  height: 52px;
+}
+
+.estado-vazio--compacto .estado-vazio-icone svg {
+  width: 24px;
+  height: 24px;
+}
+
+.estado-vazio--compacto .estado-vazio-titulo {
+  font-size: 15px;
+}
+
+.estado-vazio--compacto .estado-vazio-texto {
+  font-size: 13px;
+}
+
+@keyframes estado-vazio-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estado-vazio {
+    animation: none;
+  }
+
+  .estado-vazio-btn:hover {
+    transform: none;
+  }
+}

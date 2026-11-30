@@ -13,19 +13,19 @@ export default function FavoritosEmpty({ onExplorar }) {
         </svg>
       </div>
       <div className="fav-empty-texto">
-        <p className="fav-empty-titulo">Ainda nao tem favoritos?</p>
-        <p className="fav-empty-descricao">Explore pessoas e servicos incriveis e salve aqui para acessar depois.</p>
+        <p className="fav-empty-titulo">Ainda não tem favoritos?</p>
+        <p className="fav-empty-descricao">Explore pessoas e serviços incríveis e salve aqui para acessar depois.</p>
       </div>
       <button
         type="button"
         id="btn-explorar-favoritos"
         className="fav-empty-btn"
         onClick={onExplorar}
-        aria-label="Explorar pessoas e servicos"
+        aria-label="Explorar pessoas e serviços"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
-          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
         </svg>
         Explorar agora
       </button>

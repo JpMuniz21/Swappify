@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import './Modal.css';
+import { createPortal } from 'react-dom';
 
 let modaisAbertos = 0; // quantos modais estão abertos agora
 
@@ -27,7 +28,9 @@ export default function Modal({ isOpen, onClose, title, children, className = ''
 
   if (!isOpen) return null;
 
-  return (
+  // portal: a janela fica direto no <body>. Dentro de um card com transform (ex.: hover do post),
+  // o position: fixed passava a seguir o card e a janela pulava/travava.
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div className={`modal-content ${className}`.trim()} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
@@ -48,6 +51,7 @@ export default function Modal({ isOpen, onClose, title, children, className = ''
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

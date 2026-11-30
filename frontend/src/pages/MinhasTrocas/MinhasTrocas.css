@@ -6,7 +6,6 @@
   display: flex;
   flex-direction: column;
   color: #26212b;
-  font-family: 'Montserrat', sans-serif;
 }
 
 /* Layout principal com Sidebar fixa/alinhada e Conteúdo Central */
@@ -59,9 +58,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(107, 53, 168, 0.15);
+  box-shadow: 0 4px 12px rgba(86, 54, 104, 0.15);
 }
 
 .minhas-trocas-titulo {
@@ -85,7 +84,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: #6b35a8;
+  background: var(--roxo-escuro);
   color: #ffffff;
   border: none;
   border-radius: 9999px;
@@ -94,11 +93,11 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
-  box-shadow: 0 4px 12px rgba(107, 53, 168, 0.2);
+  box-shadow: 0 4px 12px rgba(86, 54, 104, 0.2);
 }
 
 .minhas-trocas-btn-explorar:hover {
-  background: #5a2b8e;
+  background: var(--roxo-escuro-forte);
   transform: translateY(-1px);
 }
 
@@ -140,14 +139,14 @@
   border: none;
   font-size: 1.2rem;
   line-height: 1;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
 }
 
 .minhas-trocas-aviso-fechar:hover {
-  background: rgba(107, 53, 168, 0.1);
+  background: rgba(86, 54, 104, 0.1);
 }
 
 /* Barra de Ferramentas: Busca + Botão Filtrar Por */
@@ -190,8 +189,8 @@
 }
 
 .minhas-trocas-busca-input:focus {
-  border-color: #6b35a8;
-  box-shadow: 0 0 0 3px rgba(107, 53, 168, 0.12);
+  border-color: var(--roxo-escuro);
+  box-shadow: 0 0 0 3px rgba(86, 54, 104, 0.12);
 }
 
 .minhas-trocas-busca-limpar {
@@ -223,7 +222,7 @@
   background: #ffffff;
   border: 1.5px solid #dcd7e3;
   border-radius: 9999px;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -271,12 +270,12 @@
 
 .minhas-trocas-dropdown-item:hover {
   background: #f4ecfb;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
 }
 
 .minhas-trocas-dropdown-item--ativo {
   background: #f1e9fa;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   font-weight: 600;
 }
 
@@ -315,3 +314,41 @@
   }
 }
 
+
+/* erro ao carregar as trocas */
+.minhas-trocas-erro {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.9rem;
+}
+
+.minhas-trocas-erro button {
+  margin-left: 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Desfazer" no aviso depois de recusar uma solicitação */
+.minhas-trocas-aviso-desfazer {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--roxo-escuro);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.minhas-trocas-aviso-desfazer:hover {
+  background: #ffffff;
+}

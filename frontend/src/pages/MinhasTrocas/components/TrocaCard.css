@@ -61,7 +61,7 @@
 /* Em andamento (lilás/cinza) */
 .troca-badge--em-andamento {
   background: #f3e8ff;
-  color: #6b21a8;
+  color: var(--roxo-escuro);
   border: 1px solid #e9d5ff;
 }
 
@@ -146,7 +146,7 @@
 .troca-avatar--placeholder {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   background: linear-gradient(135deg, #ede4f8, #ddd0f2);
 }
 
@@ -155,7 +155,7 @@
   bottom: -4px;
   left: 50%;
   transform: translateX(-50%);
-  background: #3f2650;
+  background: var(--roxo-escuro);
   color: #ffffff;
   font-size: 0.62rem;
   font-weight: 700;
@@ -258,8 +258,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b35a8;
-  box-shadow: 0 2px 6px rgba(107, 53, 168, 0.12);
+  color: var(--roxo-escuro);
+  box-shadow: 0 2px 6px rgba(86, 54, 104, 0.12);
 }
 
 /* Resumo do Acordo */
@@ -274,7 +274,7 @@
 }
 
 .troca-acordo-icone {
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -335,7 +335,7 @@
 /* 1. Botão Conversar (Chat) */
 .troca-btn--chat {
   background: #f4edf9;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   border: 1px solid #dfd1ee;
 }
 
@@ -360,14 +360,14 @@
 
 /* 3. Botão Marcar como Concluída */
 .troca-btn--concluir {
-  background: #6b35a8;
+  background: var(--roxo-escuro);
   color: #ffffff;
-  border: 1.5px solid #6b35a8;
+  border: 1.5px solid var(--roxo-escuro);
 }
 
 .troca-btn--concluir:hover {
-  background: #5a2b8e;
-  border-color: #5a2b8e;
+  background: var(--roxo-escuro-forte);
+  border-color: var(--roxo-escuro-forte);
 }
 
 /* 4. Botão Aceitar */
@@ -451,3 +451,15 @@
   }
 }
 
+
+/* troca já avaliada */
+.troca-avaliada {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

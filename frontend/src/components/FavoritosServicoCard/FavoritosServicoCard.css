@@ -28,7 +28,7 @@
   border: none;
   cursor: pointer;
   padding: 4px;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -38,7 +38,7 @@
 
 .fav-servico-card .fav-card-coracao:hover {
   transform: scale(1.15);
-  color: #4a1d7a;
+  color: var(--roxo-escuro-forte);
 }
 
 /* icone do servico */
@@ -50,7 +50,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   margin-bottom: 14px;
   flex-shrink: 0;
 }
@@ -90,7 +90,7 @@
 }
 
 .fav-servico-prestador strong {
-  color: #3f2650;
+  color: var(--roxo-escuro);
   font-weight: 600;
 }
 
@@ -107,5 +107,5 @@
   margin: 4px 0 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
 }

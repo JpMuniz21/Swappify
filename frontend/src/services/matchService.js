@@ -32,3 +32,12 @@ export const removerFavorito = (interesseId) => requisitar(`/interesses/${intere
 export const listarMatches = () => todasAsPaginas('/matches');
 
 export const cancelarMatch = (matchId) => requisitar(`/matches/${matchId}/cancelar`, 'POST');
+
+// Tela Minhas Trocas: trocas (status calculado pelos agendamentos) + solicitações recebidas.
+// { data: [...], meta: { metricas: { ativas, aguardando, concluidas } } }
+export const listarMinhasTrocas = () => requisitar('/me/trocas');
+
+// Recusar uma solicitação de troca recebida (some da minha lista; a outra pessoa não é avisada)
+// e desfazer a recusa.
+export const recusarSolicitacao = (usuarioId) => requisitar(`/me/solicitacoes/${usuarioId}/recusar`, 'POST');
+export const desfazerRecusa = (usuarioId) => requisitar(`/me/solicitacoes/${usuarioId}/recusar`, 'DELETE');

@@ -1,19 +1,10 @@
+/* cores só do Chat (o roxo e a fonte do app ficam em styles/global.css) */
 :root {
-  --roxo-escuro: #563668;
   --roxo-medio: #8c5fa8;
   --lavanda: #dcd6f7;
   --cinza-balao: #d3d3d6;
   --cinza-entrada: #d3d3d6;
   --fundo-lateral: #ffffff;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: "Jost", "Segoe UI", sans-serif;
 }
 
 .pagina {
@@ -31,6 +22,12 @@ body {
   color: #fff;
   font-weight: 600;
   flex-shrink: 0;
+}
+
+/* a barra lateral do app envolve o chat: o conteúdo continua ocupando a altura toda */
+.pagina > .com-lateral > .com-lateral-conteudo {
+  display: flex;
+  flex-direction: column;
 }
 
 .chat {
@@ -134,11 +131,15 @@ body {
 .balao--minha {
   align-self: flex-end;
   border-bottom-right-radius: 4px;
+  background: #e8ddf3;
+  color: #382845;
 }
 
 .balao--outro {
   align-self: flex-start;
   border-bottom-left-radius: 4px;
+  background: #ececef;
+  color: #39353d;
 }
 
 .janela__entrada {
@@ -187,16 +188,6 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 700px) {
-  .lateral {
-    width: 90px;
-  }
-  .lateral__titulo,
-  .lateral__busca,
-  .contato span {
-    display: none;
-  }
-}
 /* nome no topo da conversa leva ao perfil publico */
 .janela__topo-link {
   color: inherit;
@@ -205,4 +196,651 @@ input:focus-visible {
 
 .janela__topo-link:hover {
   text-decoration: underline;
+}
+
+/* estado vazio centralizado na janela de mensagens */
+.janela > .estado-vazio {
+  margin: auto;
+}
+
+/* foto de quem está na conversa: clicar amplia */
+.janela__topo-foto {
+  width: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+/* lista de conversas: nome, prévia da última mensagem e contador de não lidas */
+.contato__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.contato__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contato__nome--nova {
+  font-weight: 700;
+}
+
+.contato__previa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7a7183;
+  font-size: 13px;
+}
+
+.contato__contador {
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #c93b2b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* lista de conversas: duas linhas como no WhatsApp (nome + hora / prévia + contador) */
+.contato__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contato__hora {
+  flex-shrink: 0;
+  color: #8a8094;
+  font-size: 12px;
+}
+
+.contato__hora--nova {
+  color: #c93b2b;
+  font-weight: 700;
+}
+
+/* mensagens: separador de dia */
+.janela__dia {
+  align-self: center;
+  margin: 8px 0 4px;
+}
+
+.janela__dia span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #ece6f2;
+  color: #5c5567;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* só a primeira letra maiúscula ("Segunda-feira", "Hoje"), sem mexer em "de novembro" */
+.janela__dia span::first-letter {
+  text-transform: uppercase;
+}
+
+/* horário dentro do balão (canto de baixo, à direita) */
+.balao__hora {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  color: #7a7183;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.balao__visto {
+  letter-spacing: -3px;
+  padding-right: 3px;
+}
+
+.balao__visto--lida {
+  color: #4f8fd6;
+}
+
+/* ---- botão "+": menu com Foto e Marcar horário ---- */
+.entrada__mais-area {
+  position: relative;
+}
+
+.entrada__mais {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  line-height: 1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.entrada__mais:hover {
+  background: #ece6f2;
+}
+
+/* vira um "x" quando o menu está aberto */
+.entrada__mais--aberto {
+  transform: rotate(45deg);
+  background: #ece6f2;
+}
+
+.entrada__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  animation: entrada-menu-abrir 0.15s ease-out;
+}
+
+.entrada__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #382b43;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entrada__menu button:hover {
+  background: #f5effc;
+}
+
+@keyframes entrada-menu-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* foto escolhida, antes de enviar */
+.entrada__previa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f5effc;
+  color: #5c5567;
+  font-size: 13px;
+}
+
+.entrada__previa img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.entrada__previa span {
+  flex: 1;
+}
+
+.entrada__previa button {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.entrada__aviso {
+  margin: 6px 16px 0;
+  color: #a3261b;
+  font-size: 13px;
+}
+
+.entrada__enviar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* foto dentro do balão */
+.balao--foto {
+  padding: 6px 6px 8px;
+}
+
+.balao--foto > :not(.balao__foto-botao) {
+  padding-inline: 8px;
+}
+
+.balao__foto-botao {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.balao__foto {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  max-height: 280px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada__mais,
+  .entrada__menu {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ícones do menu do "+" e da prévia (no lugar dos emojis) */
+.entrada__menu-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+}
+
+.contato__previa-icone {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+/* ---- apagar mensagem ---- */
+.balao {
+  position: relative;
+}
+
+/* lixeira ao lado do balão (as minhas ficam à direita, então ela aparece à esquerda) */
+.balao__apagar {
+  position: absolute;
+  top: 50%;
+  left: -38px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #8a8094;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.balao:hover .balao__apagar,
+.balao__apagar:focus-visible {
+  opacity: 1;
+}
+
+.balao__apagar:hover {
+  color: #c0392b;
+}
+
+/* sem mouse (celular): a lixeira fica sempre visível, mais discreta */
+@media (hover: none) {
+  .balao__apagar {
+    opacity: 0.7;
+  }
+}
+
+.balao--apagada {
+  background: transparent;
+  border: 1px dashed #d3cbdb;
+}
+
+.balao__apagada-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a8094;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.contato__previa--apagada {
+  font-style: italic;
+}
+
+/* ponte invisível entre a lixeira e o balão: o mouse passa de um para o outro sem ela sumir */
+.balao__apagar::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: -12px;
+}
+
+/* ===== melhorias do chat ===== */
+
+/* lista de conversas mais larga, para caber prévia e horário */
+.lateral {
+  width: 300px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.lateral__lista {
+  overflow-y: auto;
+}
+
+.janela {
+  position: relative;
+}
+
+/* cabeçalho: nome + o que estão trocando + atalhos */
+.janela__voltar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.janela__topo-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+/* menu de denúncia e bloqueio no cabeçalho da conversa */
+.janela__seguranca { position: relative; flex-shrink: 0; }
+.janela__seguranca-botao { display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.janela__seguranca-botao:hover, .janela__seguranca-botao[aria-expanded="true"] { background: rgba(255, 255, 255, .16); }
+.janela__seguranca-menu { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; min-width: 180px; padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 8px 22px rgba(31, 19, 41, .22); }
+.janela__seguranca-menu button { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 7px; background: transparent; color: #403747; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.janela__seguranca-menu button:hover { background: #f3edf8; }
+.janela__seguranca-menu .janela__seguranca-bloquear { color: #a52d27; }
+.chat-aviso-seguranca { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 16px 0; padding: 9px 12px; border-radius: 9px; background: #eee4f7; color: #583674; font-size: 13px; }
+.chat-aviso-seguranca button { border: 0; background: transparent; color: inherit; font-size: 19px; cursor: pointer; }
+.denuncia-texto { margin: 0; color: #675c70; font-size: .9rem; line-height: 1.45; }
+.denuncia-campo { display: flex; flex-direction: column; gap: 6px; color: #453a4d; font-size: .88rem; font-weight: 600; }
+.denuncia-campo select, .denuncia-campo textarea { width: 100%; box-sizing: border-box; border: 1px solid #d8d0df; border-radius: 9px; padding: 10px; color: #352b3c; font: inherit; font-size: .9rem; font-weight: 400; }
+.denuncia-campo textarea { resize: vertical; }
+.denuncia-enviar { border: 0; border-radius: 999px; background: #7a469e; color: #fff; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.denuncia-enviar:disabled { cursor: wait; opacity: .55; }
+
+.janela__topo-nome,
+.janela__topo-textos > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.janela__topo-troca {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.janela__topo-troca svg {
+  flex-shrink: 0;
+}
+
+/* o nome leva ao perfil: sublinha no hover para mostrar que é clicável */
+.janela__topo-link:hover,
+.janela__topo-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* botão "Novas mensagens" quando a pessoa está lendo mensagens antigas */
+.janela__novas {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--roxo-escuro);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: janela-novas-entrar 0.2s ease;
+}
+
+@keyframes janela-novas-entrar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* campo de texto com várias linhas (Shift+Enter) */
+.janela__entrada {
+  align-items: flex-end;
+}
+
+.entrada__texto {
+  flex: 1;
+  min-height: 40px;
+  max-height: 130px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 20px;
+  background: var(--cinza-entrada);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: auto;
+}
+
+/* quebras de linha da mensagem aparecem no balão */
+.balao {
+  white-space: pre-wrap;
+}
+
+/* celular: lista e conversa ocupam a tela toda, uma de cada vez (como no WhatsApp) */
+@media (max-width: 700px) {
+  .chat {
+    padding: 0;
+    gap: 0;
+  }
+
+  .lateral {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .chat--conversa-aberta .lateral {
+    display: none;
+  }
+
+  .chat:not(.chat--conversa-aberta) .janela {
+    display: none;
+  }
+
+  .janela {
+    border-radius: 0;
+  }
+
+  .janela__voltar {
+    display: flex;
+  }
+
+
+  .balao {
+    max-width: 80%;
+  }
+
+  .balao__apagar {
+    left: -34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .janela__novas {
+    animation: none;
+  }
+}
+
+/* dica "Ver perfil" no nome, com a mesma animação das dicas da navbar (sino) */
+.janela__topo-link {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.janela__topo-link[data-dica]::after {
+  content: attr(data-dica);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #2a1a36;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 30;
+}
+
+.janela__topo-link[data-dica]:hover::after,
+.janela__topo-link[data-dica]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (hover: none) {
+  .janela__topo-link[data-dica]::after {
+    display: none;
+  }
+}
+
+/* ===== status de atividade ===== */
+.contato__avatar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+}
+
+/* bolinha verde de "online" no canto da foto */
+.status-online {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #2fb36b;
+}
+
+/* versão ao lado do texto, no cabeçalho */
+.status-online--texto {
+  position: static;
+  width: 8px;
+  height: 8px;
+  border: none;
+  box-shadow: 0 0 0 2px rgba(47, 179, 107, 0.3);
+}
+
+.janela__topo-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.janela__topo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.janela__topo-status--online {
+  color: #b8f0cf;
+}
+
+/* separador entre o status e o que estão trocando */
+.janela__topo-status + .janela__topo-troca::before {
+  content: "·";
+  margin-right: 2px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* a borda da bolinha acompanha o fundo do item da lista (branco ficava parecendo um corte) */
+.contato .status-online {
+  border-color: #f4f4f4;
+  transition: border-color 0.15s ease;
+}
+
+.contato:hover .status-online,
+.contato--ativo .status-online {
+  border-color: #ebe6f5;
 }

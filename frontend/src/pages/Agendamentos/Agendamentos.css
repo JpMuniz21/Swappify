@@ -1,8 +1,7 @@
 .agenda-pagina {
     min-height: 100vh;
     background: #f6f3fb;
-    color: var(--roxo-escuro, #3f2650);
-    font-family: 'Montserrat', sans-serif;
+    color: var(--roxo-escuro);
 }
 
 .agenda {
@@ -122,12 +121,6 @@
     white-space: nowrap;
 }
 
-.agenda-vazio {
-    margin: 0;
-    font-size: 0.85rem;
-    color: #6e6479;
-}
-
 .agenda-erro {
     margin: 0 0 16px;
     padding: 12px 16px;
@@ -171,7 +164,7 @@
     padding: 9px 18px;
     background: var(--roxo-escuro);
     color: #fff;
-    font: 600 0.85rem 'Montserrat', sans-serif;
+    font: 600 0.85rem 'Jost', 'Segoe UI', sans-serif;
     cursor: pointer;
 }
 
@@ -214,7 +207,7 @@
     padding: 6px 12px;
     background: #fff;
     color: var(--roxo-escuro);
-    font: 500 0.78rem 'Montserrat', sans-serif;
+    font: 500 0.78rem 'Jost', 'Segoe UI', sans-serif;
     cursor: pointer;
 }
 

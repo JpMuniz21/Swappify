@@ -36,7 +36,8 @@ class PerfilPublicoTest extends TestCase
             ->assertJsonPath('data.servicos.0.titulo', 'Aulas de violão')
             ->assertJsonPath('data.servicos.0.categoria', $servico->categoria->nome)
             ->assertJsonPath('data.servicos_procurados.0.titulo', 'Inglês')
-            ->assertJsonPath('data.portfolio.0.titulo', 'Show na praça');
+            ->assertJsonPath('data.portfolio.0.titulo', 'Show na praça')
+            ->assertJsonPath('data.trocas_realizadas', 0);
     }
 
     public function test_public_profile_does_not_expose_private_fields(): void

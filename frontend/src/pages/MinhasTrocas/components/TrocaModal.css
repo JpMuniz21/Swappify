@@ -3,8 +3,8 @@
 .troca-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(30, 20, 40, 0.55);
-  backdrop-filter: blur(4px);
+  background: rgba(30, 20, 40, 0.62);
+  /* sem blur: desfocar a tela inteira atrás travava as janelas (principalmente no Feed, com imagens) */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -74,7 +74,7 @@
 
 .troca-modal-fechar:hover {
   background: #f4ecfb;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .troca-modal-corpo {
@@ -146,7 +146,7 @@
 
 .troca-modal-avaliar-texto {
   font-size: 0.95rem;
-  color: #3f2650;
+  color: var(--roxo-escuro);
   margin: 0;
   line-height: 1.4;
 }
@@ -190,7 +190,7 @@
   gap: 6px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #3f2650;
+  color: var(--roxo-escuro);
 }
 
 .troca-modal-textarea {
@@ -206,7 +206,7 @@
 }
 
 .troca-modal-textarea:focus {
-  border-color: #6b35a8;
+  border-color: var(--roxo-escuro);
 }
 
 /* Rodapé */
@@ -241,7 +241,7 @@
   padding: 8px 20px;
   border-radius: 9999px;
   border: none;
-  background: #6b35a8;
+  background: var(--roxo-escuro);
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 600;
@@ -251,6 +251,125 @@
 }
 
 .troca-modal-btn-confirmar:hover {
-  background: #5a2b8e;
+  background: var(--roxo-escuro-forte);
 }
 
+
+/* aceitar troca: escolha de um serviço da outra pessoa */
+.troca-modal-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.troca-modal-opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e3d6ee;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.troca-modal-opcao:hover {
+  background: #faf6fd;
+}
+
+.troca-modal-opcao--ativa {
+  border-color: var(--roxo-escuro);
+  background: #f5effc;
+}
+
+.troca-modal-opcao input {
+  accent-color: var(--roxo-escuro);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.troca-modal-opcao strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #382b43;
+}
+
+.troca-modal-opcao small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #7a7183;
+}
+
+/* encontros (agendamentos) da troca */
+.troca-modal-encontros {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.troca-modal-encontros li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8f5fb;
+  font-size: 0.88rem;
+  color: #382b43;
+}
+
+.troca-modal-encontro-status {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: #ece6f2;
+  color: #5c5567;
+}
+
+.troca-modal-encontro-status--confirmada {
+  background: #e3f1e8;
+  color: #2f6b45;
+}
+
+.troca-modal-encontro-status--concluida {
+  background: #f0e7f7;
+  color: var(--roxo-escuro);
+}
+
+.troca-modal-encontro-status--cancelada {
+  background: #fbeae8;
+  color: #a3261b;
+}
+
+.troca-modal-btn-confirmar:disabled,
+.troca-modal-btn-voltar:disabled,
+.troca-modal-fechar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* avaliação: ajuda e erro */
+.troca-modal-ajuda {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #7a7183;
+}
+
+.troca-modal-erro {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbeae8;
+  color: #a3261b;
+  font-size: 0.85rem;
+}

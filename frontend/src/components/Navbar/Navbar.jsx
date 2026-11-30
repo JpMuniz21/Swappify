@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import logo from '../../assets/logo-swappify.svg';
+import { Link, useNavigate } from 'react-router-dom';
+import logo from '../../assets/logo-swappify-clara.svg';
 import defaultAvatar from '../../assets/avatar-padrao.svg';
 import NotificacoesModal from '../NotificacoesModal/NotificacoesModal';
 import { listarNotificacoes, lerIdsLidos, salvarIdsLidos } from '../../services/notificacaoService';
 import './Navbar.css';
 
 export default function Navbar({ usuario, onLogout, onEditProfile }) {
+  const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [busca, setBusca] = useState('');
   const menuRef = useRef(null);
 
   const [notifAberto, setNotifAberto] = useState(false);
@@ -74,6 +76,12 @@ export default function Navbar({ usuario, onLogout, onEditProfile }) {
  const primeiroNome = usuario?.name ? usuario.name.trim().split(' ')[0] : 'Perfil';
   const avatarUrl = usuario?.avatar_url || defaultAvatar;
 
+  function pesquisar(evento) {
+    evento.preventDefault();
+    const termo = busca.trim();
+    navigate(termo ? `/feed?busca=${encodeURIComponent(termo)}` : '/feed');
+  }
+
   return (
     <header className="navbar" role="banner">
       <Link to="/feed" className="navbar-logo-link" aria-label="Swappify Página Inicial">
@@ -81,101 +89,40 @@ export default function Navbar({ usuario, onLogout, onEditProfile }) {
         <span className="navbar-logo-text">Swappify</span>
       </Link>
 
-      <div className="navbar-search-container">
+      <form className="navbar-search-container" onSubmit={pesquisar} role="search">
         <input
           type="search"
           className="navbar-search-input"
           placeholder="Buscar por serviço ou nome"
           aria-label="Buscar serviços ou profissionais"
+          value={busca}
+          onChange={(evento) => setBusca(evento.target.value)}
         />
-        <svg
-          className="navbar-search-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-      </div>
+        <button type="submit" className="navbar-search-button" aria-label="Pesquisar">
+          <svg
+            className="navbar-search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+      </form>
 
       <div className="navbar-actions">
-          {/* icone de mensagens */}
-        <Link
-          to="/chat"
-          className="navbar-icon-btn"
-          aria-label="Mensagens"
-          title="Mensagens"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-        </Link>
-
-        {/* icone de favoritos */}
-        <Link
-          to="/favoritos"
-          className="navbar-icon-btn"
-          aria-label="Favoritos"
-          title="Favoritos"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-        </Link>
-
-        {/* icone de match */}
-        <Link
-          to="/match"
-          className="navbar-icon-btn"
-          aria-label="Match"
-          title="Match"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-          </svg>
-        </Link>
-
+        {/* Mensagens, Favoritos e Match ficam na barra lateral (BarraLateral); aqui só o que é global */}
         {/* icone de notificacoes */}
         <button
           type="button"
           className="navbar-icon-btn navbar-notif-btn"
           aria-label={naoLidas > 0 ? `Notificações (${naoLidas} não lidas)` : 'Notificações'}
-          title="Notificações"
+          data-dica="Notificações"
           onClick={abrirNotificacoes}
         >
           <svg

@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Em produção a API fica atrás dos proxies do Render/Vercel, que terminam o HTTPS.
+        // Em produção a API pode ficar atrás de um proxy HTTPS (como o Railway).
         // Confiar nos cabeçalhos X-Forwarded-* faz o Laravel enxergar a conexão como segura.
         $middleware->trustProxies(at: '*');
 

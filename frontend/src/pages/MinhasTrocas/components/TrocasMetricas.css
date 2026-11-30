@@ -39,11 +39,11 @@
 /* 1. Ativas - Lilás */
 .trocas-metrica-card--ativas .trocas-metrica-icone {
   background: #f1e9fa;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
 }
 
 .trocas-metrica-card--ativas .trocas-metrica-valor {
-  color: #6b35a8;
+  color: var(--roxo-escuro);
 }
 
 /* 2. Aguardando Resposta - Âmbar / Amarelo */

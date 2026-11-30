@@ -1,5 +1,5 @@
 .navbar {
-  background-color: var(--roxo-escuro, #3f2650);
+  background-color: var(--roxo-escuro);
   height: 64px;
   width: 100%;
   padding: 0 32px;
@@ -11,6 +11,9 @@
   top: 0;
   z-index: 100;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  /* fonte própria (garante a mesma em todas as telas; antes o Feed, Agendamentos e Minhas Trocas usavam Montserrat
+     e a busca mudava de tamanho e estilo entre as telas) */
+  font-family: "Jost", "Segoe UI", sans-serif;
 }
 
 .navbar-logo-link {
@@ -22,10 +25,31 @@
   flex-shrink: 0;
 }
 
+/* versão clara da logo (a original é roxo-escuro e sumia no fundo roxo da barra) */
 .navbar-logo-img {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(227, 205, 242, 0.45));
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+/* no hover a logo gira de leve, lembrando a "troca" */
+.navbar-logo-link:hover .navbar-logo-img,
+.navbar-logo-link:focus-visible .navbar-logo-img {
+  transform: rotate(-12deg) scale(1.08);
+  filter: drop-shadow(0 0 10px rgba(227, 205, 242, 0.75));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-logo-img {
+    transition: none;
+  }
+
+  .navbar-logo-link:hover .navbar-logo-img,
+  .navbar-logo-link:focus-visible .navbar-logo-img {
+    transform: none;
+  }
 }
 
 .navbar-logo-text {
@@ -58,7 +82,7 @@
 }
 
 .navbar-search-input:focus {
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
   box-shadow: 0 0 0 3px rgba(184, 132, 214, 0.3);
 }
 
@@ -67,12 +91,32 @@
 }
 
 .navbar-search-icon {
-  position: absolute;
-  right: 14px;
   width: 18px;
   height: 18px;
   color: #7a7585;
-  pointer-events: none;
+}
+
+.navbar-search-button {
+  position: absolute;
+  right: 7px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.navbar-search-button:hover,
+.navbar-search-button:focus-visible {
+  background: #f0ebf5;
+}
+
+.navbar-search-button:focus-visible {
+  outline: 2px solid var(--roxo-claro);
+  outline-offset: 1px;
 }
 
 .navbar-actions {
@@ -100,6 +144,43 @@
 
 .navbar-icon-btn:hover {
   background-color: rgba(255, 255, 255, 0.12);
+}
+
+.navbar-icon-btn {
+  position: relative;
+}
+
+/* dica com o nome do ícone (aparece no hover e no foco pelo teclado) */
+.navbar-icon-btn[data-dica]::after {
+  content: attr(data-dica);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #2a1a36;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 300;
+}
+
+.navbar-icon-btn[data-dica]:hover::after,
+.navbar-icon-btn[data-dica]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* em tela de toque não existe hover: a dica só atrapalharia */
+@media (hover: none) {
+  .navbar-icon-btn[data-dica]::after {
+    display: none;
+  }
 }
 
 .navbar-divider {
@@ -206,7 +287,7 @@
 
 .navbar-dropdown-item:hover {
   background-color: #f3eef8;
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
 }
 
 .navbar-dropdown-item.danger {
@@ -230,6 +311,32 @@
 
   .navbar-logo-text {
     display: none;
+  }
+}
+
+/* celular: mais espaço para a busca (antes só o Feed tinha estes ajustes) */
+@media (max-width: 580px) {
+  .navbar {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+
+  .navbar-actions {
+    gap: 2px;
+  }
+
+  .navbar-user-name,
+  .navbar-divider {
+    display: none;
+  }
+
+  .navbar-search-input {
+    font-size: 11px;
+    padding-left: 10px;
+  }
+
+  .navbar-icon-btn {
+    width: 28px;
   }
 }
 

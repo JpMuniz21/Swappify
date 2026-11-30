@@ -15,11 +15,11 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(107, 53, 168, 0.12);
+  background: rgba(86, 54, 104, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b35a8;
+  color: var(--roxo-escuro);
   flex-shrink: 0;
 }
 
@@ -47,7 +47,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 28px;
-  background: #6b35a8;
+  background: var(--roxo-escuro);
   color: #ffffff;
   border: none;
   border-radius: 9999px;
@@ -60,7 +60,7 @@
 }
 
 .fav-empty-btn:hover {
-  background: #5a2b8e;
+  background: var(--roxo-escuro-forte);
   transform: translateY(-1px);
 }
 

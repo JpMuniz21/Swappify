@@ -15,7 +15,7 @@ class SpaController extends Controller
         $pagina = public_path('index.html');
 
         // Rotas inexistentes da API continuam respondendo 404 em JSON.
-        if ($request->is('api/*') || ! $request->isMethod('GET')) {
+        if ($request->is('api/*') || ! ($request->isMethod('GET') || $request->isMethod('HEAD'))) {
             abort(404, 'Rota não encontrada.');
         }
 

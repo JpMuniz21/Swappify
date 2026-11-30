@@ -4,6 +4,25 @@ import './NotificacoesModal.css';
 
 const rtf = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
 
+// um ícone por tipo de aviso (os mesmos do resto do app)
+const ICONES = {
+  match: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+  agendamento: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4M17 3v4M3 11h18" />
+    </>
+  ),
+  avaliacao: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />,
+  mensagem: <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4Z" />,
+  solicitacao: (
+    <>
+      <path d="M4 7h16l-4-4M20 17H4l4 4" />
+      <path d="M20 7v4M4 17v-4" />
+    </>
+  ),
+};
+
 function tempoRelativo(data) {
   if (!data) return '';
   const segundos = Math.round((new Date(data) - Date.now()) / 1000);
@@ -82,9 +101,9 @@ export default function NotificacoesModal({
                     className={`notif-item${lida ? '' : ' nao-lida'}`}
                     onClick={() => abrir(n)}
                   >
-                    <span className="notif-icone" aria-hidden="true">
+                    <span className={`notif-icone notif-icone--${n.tipo}`} aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        {ICONES[n.tipo] ?? ICONES.match}
                       </svg>
                     </span>
                     <span className="notif-texto">

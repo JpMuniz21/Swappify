@@ -1,7 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Montserrat:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600&display=swap');
 
 :root {
-    --roxo-escuro: #3f2650;
+    /* identidade visual oficial = a da navbar */
+    --roxo-escuro: #563668;        /* cor principal: navbar, botões, item ativo */
+    --roxo-escuro-forte: #452a55;  /* hover e fim dos degradês */
     --roxo-claro: #b884d6;
     --fundo-form: #e8e6e9;
     --borda-input: #b5b1b8;
@@ -19,5 +21,6 @@ html, body, #root {
 
 body {
     margin: 0;
-    font-family: 'Montserrat', sans-serif;
+    /* fonte oficial do app; Montserrat fica só no nome "Swappify" da logo */
+    font-family: 'Jost', 'Segoe UI', sans-serif;
 }

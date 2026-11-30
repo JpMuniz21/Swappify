@@ -3,8 +3,8 @@
 .modal-servicos-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(30, 16, 40, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(30, 16, 40, 0.65);
+  /* sem blur: desfocar a tela inteira atrás travava as janelas (principalmente no Feed, com imagens) */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -157,7 +157,7 @@
 }
 
 .modal-busca-input:focus {
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
   box-shadow: 0 0 0 3px rgba(184, 132, 214, 0.2);
 }
 
@@ -352,7 +352,7 @@
 }
 
 .modal-custom-form-inputs input:focus {
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
 }
 
 .modal-custom-form-acoes {
@@ -403,7 +403,7 @@
 }
 
 .modal-servicos-btn-concluir {
-  background-color: var(--roxo-escuro, #3f2650);
+  background-color: var(--roxo-escuro);
   color: #ffffff;
   border: none;
   padding: 10px 28px;

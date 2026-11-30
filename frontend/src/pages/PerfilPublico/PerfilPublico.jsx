@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
-import Modal from '../../components/Modal/Modal';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
+import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
+import AcoesPerfil from './AcoesPerfil';
+import Estrelas from '../../components/Avaliacoes/Estrelas';
+import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
+import { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
 import { logout } from '../../services/authService';
 import { buscarPerfilPublico } from '../../services/perfilService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
@@ -20,16 +26,13 @@ function formatarMembroDesde(data) {
   return new Date(ano, mes - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
-// TODO: quando o PR do portfólio (feat/portfolio-paginacao) estiver na dev, trocar por
-// <IconeServico tipo={servico.tipo ?? servico.codigo} /> do ServiceSelectModal.
-function IconeServicoGenerico() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="14" rx="2" />
-      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-    </svg>
-  );
-}
+// ícone para serviço personalizado ou que não está no catálogo
+const ICONE_SERVICO_GENERICO = (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2" y="7" width="20" height="14" rx="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </svg>
+);
 
 // Lista de serviços (oferecidos ou procurados), só leitura.
 function ListaServicos({ titulo, servicos, vazio, comDivisor = false }) {
@@ -45,7 +48,8 @@ function ListaServicos({ titulo, servicos, vazio, comDivisor = false }) {
           {servicos.map((servico) => (
             <div key={servico.id} className="servico-card perfil-publico-servico" title={servico.descricao || servico.titulo}>
               <div className="servico-card-icone-wrapper">
-                <IconeServicoGenerico />
+                {/* mesmos ícones do catálogo: oferecidos guardam o código em "tipo", procurados em "codigo" */}
+                <IconeServico tipo={servico.tipo ?? servico.codigo} padrao={ICONE_SERVICO_GENERICO} />
               </div>
               <p className="servico-card-texto">{servico.titulo}</p>
               {servico.categoria && <span className="perfil-publico-categoria">{servico.categoria}</span>}
@@ -65,6 +69,9 @@ export default function PerfilPublico() {
   const [perfil, setPerfil] = useState(null);
   const [estado, setEstado] = useState('carregando'); // carregando | ok | nao-encontrado | erro
   const [fotoAberta, setFotoAberta] = useState(null);
+  // resumo das avaliações ({ media, total }), vindo da seção de avaliações
+  const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
+  const [publicacoesAbertas, setPublicacoesAbertas] = useState(false);
 
   const ehMeuPerfil = Boolean(usuario) && String(usuario.id) === String(id);
 
@@ -105,6 +112,7 @@ export default function PerfilPublico() {
   return (
     <div className="perfil-pagina">
       <Navbar usuario={usuario} onLogout={sair} onEditProfile={() => navigate('/perfil')} />
+      <ComBarraLateral>
 
       <main className="perfil-main">
         <section className="perfil-card-container" aria-label={perfil ? `Perfil de ${perfil.name}` : 'Perfil'}>
@@ -126,17 +134,47 @@ export default function PerfilPublico() {
               <div className="perfil-topo">
                 <div className="perfil-usuario-col">
                   <div className="perfil-avatar-wrapper">
-                    <img
-                      src={perfil.avatar_url || avatarPadrao}
-                      alt={`Foto de ${perfil.name}`}
-                      className="perfil-avatar-foto"
-                    />
+                    {perfil.avatar_url ? (
+                      <button
+                        type="button"
+                        className="foto-clicavel perfil-avatar-ampliar"
+                        onClick={() => setFotoAberta({ imagem_url: perfil.avatar_url, titulo: perfil.name })}
+                        aria-label={`Ampliar foto de ${perfil.name}`}
+                      >
+                        <img src={perfil.avatar_url} alt={`Foto de ${perfil.name}`} className="perfil-avatar-foto" />
+                      </button>
+                    ) : (
+                      <img src={avatarPadrao} alt="" className="perfil-avatar-foto" />
+                    )}
                   </div>
                   <h1 className="perfil-nome-usuario">{perfil.name}</h1>
+                  <div className="perfil-avaliacao-estrelas">
+                    <Estrelas nota={resumoAvaliacoes?.media ?? 0} tamanho={18} />
+                    <span className="perfil-nota-texto">
+                      {resumoAvaliacoes?.total
+                        ? `${resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} (${resumoAvaliacoes.total} ${resumoAvaliacoes.total === 1 ? 'avaliação' : 'avaliações'})`
+                        : 'Sem avaliações'}
+                    </span>
+                  </div>
                   {subtitulo && <p className="perfil-subtitulo">{subtitulo}</p>}
                   {perfil.membro_desde && (
                     <p className="perfil-publico-membro">Membro desde {formatarMembroDesde(perfil.membro_desde)}</p>
                   )}
+                  <p className="perfil-publico-membro">
+                    {perfil.trocas_realizadas === 1 ? '1 troca realizada' : `${perfil.trocas_realizadas ?? 0} trocas realizadas`}
+                    {perfil.taxa_conclusao != null && ` · ${perfil.taxa_conclusao}% de conclusão`}
+                  </p>
+                  <button
+                    type="button"
+                    className="perfil-btn-publicacoes"
+                    onClick={() => setPublicacoesAbertas(true)}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <path d="M7 8h10M7 12h10M7 16h6" />
+                    </svg>
+                    Ver publicações
+                  </button>
                 </div>
 
                 <div className="perfil-detalhes-col">
@@ -191,45 +229,67 @@ export default function PerfilPublico() {
                 )}
               </section>
 
-              {/* disponibilidade */}
-              <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
-                <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
-                {!disponibilidade ? (
-                  <p className="perfil-publico-vazio">Disponibilidade ainda não informada.</p>
-                ) : (
-                  <div className="perfil-disponibilidade-card-preenchido">
-                    {[
-                      ['Dias disponíveis', disponibilidade.dias],
-                      ['Horários', disponibilidade.horarios],
-                      ['Atendimentos', disponibilidade.atendimentos],
-                      ['Distância Máxima', disponibilidade.distancia],
-                    ].filter(([, valor]) => valor).map(([rotulo, valor]) => (
-                      <div key={rotulo} className="disponibilidade-linha-item">
-                        <div className="disponibilidade-textos">
-                          <h3 className="disponibilidade-item-titulo">{rotulo}</h3>
-                          <p className="disponibilidade-item-subtitulo">{valor}</p>
-                        </div>
-                      </div>
-                    ))}
-                    {disponibilidade.mensagem && (
-                      <div className="disponibilidade-bloco-destaque">
-                        <p>{disponibilidade.mensagem}</p>
+              {/* layout do Figma: avaliações + botões à esquerda, disponibilidade à direita */}
+              <div className="perfil-grade-avaliacoes">
+                <div className="perfil-grade-coluna">
+                  <AvaliacoesPerfil usuarioId={perfil.id} onResumo={setResumoAvaliacoes} previa />
+                  <AcoesPerfil perfil={perfil} />
+                </div>
+                <div className="perfil-grade-coluna">
+                  {/* disponibilidade */}
+                  <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
+                    <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
+                    {!disponibilidade ? (
+                      <p className="perfil-publico-vazio">Disponibilidade ainda não informada.</p>
+                    ) : (
+                      <div className="perfil-disponibilidade-card-preenchido">
+                        {[
+                          ['Dias disponíveis', disponibilidade.dias],
+                          ['Horários', disponibilidade.horarios],
+                          ['Atendimentos', disponibilidade.atendimentos],
+                          ['Distância Máxima', disponibilidade.distancia],
+                        ].filter(([, valor]) => valor).map(([rotulo, valor]) => (
+                          <div key={rotulo} className="disponibilidade-linha-item">
+                            <div className="disponibilidade-textos">
+                              <h3 className="disponibilidade-item-titulo">{rotulo}</h3>
+                              <p className="disponibilidade-item-subtitulo">{valor}</p>
+                            </div>
+                          </div>
+                        ))}
+                        {disponibilidade.mensagem && (
+                          <div className="disponibilidade-bloco-destaque">
+                            <p>{disponibilidade.mensagem}</p>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </section>
+                  </section>
+                </div>
+              </div>
             </>
           )}
         </section>
       </main>
 
+      {publicacoesAbertas && (
+        <PublicacoesPerfil
+          usuarioId={perfil.id}
+          nome={perfil.name}
+          usuario={usuario}
+          onClose={() => setPublicacoesAbertas(false)}
+        />
+      )}
+
       {/* foto do portfolio ampliada */}
-      <Modal isOpen={Boolean(fotoAberta)} onClose={() => setFotoAberta(null)} title={fotoAberta?.titulo ?? ''}>
-        {fotoAberta && (
-          <img src={fotoAberta.imagem_url} alt={fotoAberta.titulo} className="perfil-publico-foto-ampliada" />
-        )}
-      </Modal>
+      {fotoAberta && (
+        <FotoAmpliada
+          src={fotoAberta.imagem_url}
+          alt={fotoAberta.titulo}
+          legenda={fotoAberta.titulo}
+          onClose={() => setFotoAberta(null)}
+        />
+      )}
+      </ComBarraLateral>
     </div>
   );
 }

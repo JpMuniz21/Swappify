@@ -10,7 +10,7 @@
   background: transparent;
   border: none;
   padding: 0;
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -51,7 +51,7 @@
  
 .notif-item.nao-lida {
   background-color: #f3eef8;
-  border-color: var(--roxo-claro, #b884d6);
+  border-color: var(--roxo-claro);
 }
  
 .notif-icone {
@@ -59,7 +59,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--roxo-escuro, #3f2650);
+  background: var(--roxo-escuro);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -77,7 +77,7 @@
 }
  
 .notif-texto strong {
-  color: var(--roxo-escuro, #3f2650);
+  color: var(--roxo-escuro);
 }
  
 .notif-texto small {
@@ -109,3 +109,7 @@
   margin: 0;
 }
  
+/* avaliação pendente em amarelo (mesma cor das estrelas), para chamar atenção */
+.notif-icone--avaliacao {
+  background: #f5a623;
+}

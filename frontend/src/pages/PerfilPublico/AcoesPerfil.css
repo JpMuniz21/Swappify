@@ -1,0 +1,114 @@
+/* faixa de botões do perfil de outra pessoa (Figma): [♡] [ Dar Match ] [💬] */
+.acoes-perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.acoes-perfil-botoes {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  gap: 12px;
+}
+
+.acoes-perfil-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease, opacity 0.18s ease;
+}
+
+.acoes-perfil-btn--icone {
+  background: #c9a3e3;
+  color: #ffffff;
+}
+
+.acoes-perfil-btn--icone:hover:not(:disabled) {
+  background: #b884d6;
+}
+
+.acoes-perfil-btn--icone.ativo {
+  background: var(--roxo-escuro);
+}
+
+.acoes-perfil-btn--match {
+  background: var(--roxo-escuro);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(86, 54, 104, 0.25);
+}
+
+.acoes-perfil-btn--match:hover:not(:disabled) {
+  background: var(--roxo-escuro-forte);
+  transform: translateY(-1px);
+}
+
+.acoes-perfil-btn--match.feito {
+  background: #2f6b45;
+  box-shadow: none;
+}
+
+.acoes-perfil-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.acoes-perfil-btn:focus-visible {
+  outline: 3px solid var(--roxo-claro);
+  outline-offset: 2px;
+}
+
+/* dica no hover dos botões de ícone */
+.acoes-perfil-btn[data-dica]::after {
+  content: attr(data-dica);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #2a1a36;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.15s ease;
+  z-index: 5;
+}
+
+.acoes-perfil-btn[data-dica]:hover::after,
+.acoes-perfil-btn[data-dica]:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .acoes-perfil-btn[data-dica]::after {
+    display: none;
+  }
+}
+
+.acoes-perfil-ajuda {
+  margin: 0;
+  color: #6e6673;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acoes-perfil-btn--match:hover:not(:disabled) {
+    transform: none;
+  }
+}

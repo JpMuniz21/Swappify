@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TAMANHO_MAXIMO_ORIGINAL, TEXTO_TAMANHO_MAXIMO } from '../../utils/reduzirImagem';
 import Navbar from '../../components/Navbar/Navbar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import Modal from '../../components/Modal/Modal';
 import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
 import ServiceSelectModal, { IconeServico } from '../../components/ServiceSelectModal/ServiceSelectModal';
@@ -11,6 +12,11 @@ import {
 } from '../../services/servicoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import { adicionarFotoPortfolio, editarFotoPortfolio, removerFotoPortfolio } from '../../services/portfolioService';
+import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
+import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
+import Estrelas from '../../components/Avaliacoes/Estrelas';
+import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
+import CompletarPerfil from '../../components/CompletarPerfil/CompletarPerfil';
 import './Profile.css';
 
 // dados iniciais do perfil
@@ -19,10 +25,7 @@ const DADOS_INICIAIS_FIGMA = {
   profession: 'Empreendedor',
   location: 'Santa Cantarina',
   bio: '', // texto inicial vazio
-  rating: '0.0',
-  totalRatings: 0,
   trocasRealizadas: 0,
-  taxaConclusao: '0%',
   isNovo: true,
   avatar_url: avatarPadrao,
 };
@@ -88,10 +91,11 @@ const PORTFOLIO_POR_PAGINA = 4; // uma fileira por página
 const CARD_ADICIONAR = { id: 'adicionar' }; // o "+" ocupa uma vaga na fileira
 const FORM_PORTFOLIO_INICIAL = { arquivo: null, preview: '', titulo: '' };
 
-// Mesmas regras do backend; devolve a mensagem de erro ou '' se a imagem serve.
+// Devolve a mensagem de erro ou '' se a imagem serve. O tamanho é do ORIGINAL:
+// a imagem é reduzida antes do envio e chega bem abaixo do limite do backend (4 MB).
 function erroImagemPortfolio(arquivo) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) return 'Use uma imagem JPG, PNG ou WEBP.';
-  if (arquivo.size > 4 * 1024 * 1024) return 'A imagem pode ter no máximo 4 MB.';
+  if (arquivo.size > TAMANHO_MAXIMO_ORIGINAL) return `A imagem pode ter no máximo ${TEXTO_TAMANHO_MAXIMO}.`;
   return '';
 }
 
@@ -168,6 +172,7 @@ export default function Profile() {
   // portfolio
   const [portfolio, setPortfolio] = useState([]);
   const [modalPortfolioAberto, setModalPortfolioAberto] = useState(false);
+  const [itemAmpliado, setItemAmpliado] = useState(null); // item do portfólio aberto em tamanho grande
   const [modalNovaFotoAberto, setModalNovaFotoAberto] = useState(false);
   const [paginaPortfolio, setPaginaPortfolio] = useState(1);
   const [direcaoPortfolio, setDirecaoPortfolio] = useState('proxima'); // lado da animação ao trocar de página
@@ -181,8 +186,9 @@ export default function Profile() {
   const [enviandoPortfolio, setEnviandoPortfolio] = useState(false);
   const [erroPortfolio, setErroPortfolio] = useState('');
 
-  // avaliacoes
-  const [modalAvaliacoesAberto, setModalAvaliacoesAberto] = useState(false);
+  // resumo das avaliações recebidas ({ media, total }), vindo da seção de avaliações
+  const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
+  const [publicacoesAbertas, setPublicacoesAbertas] = useState(false);
 
   // disponibilidade e modo de edicao
   const [disponibilidadePreenchida, setDisponibilidadePreenchida] = useState(false);
@@ -191,6 +197,8 @@ export default function Profile() {
   const [formDisponibilidade, setFormDisponibilidade] = useState(DISPONIBILIDADE_VAZIA);
   const [salvandoDisponibilidade, setSalvandoDisponibilidade] = useState(false);
   const [erroDisponibilidade, setErroDisponibilidade] = useState('');
+  const [destacandoDisponibilidade, setDestacandoDisponibilidade] = useState(false);
+  const disponibilidadeRef = useRef(null);
 
    const [formPerfil, setFormPerfil] = useState({
     name: DADOS_INICIAIS_FIGMA.name,
@@ -207,6 +215,8 @@ export default function Profile() {
 
   // foto de perfil
   const inputFotoRef = useRef(null);
+  const [avatarAmpliado, setAvatarAmpliado] = useState(false);
+  const temFotoPropria = Boolean(usuario.avatar_url) && usuario.avatar_url !== avatarPadrao;
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erroFoto, setErroFoto] = useState('');
 
@@ -519,6 +529,15 @@ export default function Profile() {
     setModoEdicaoDisponibilidade(true);
   }
 
+  // A disponibilidade fica mais abaixo no perfil. O atalho do cartão leva a pessoa
+  // até o formulário e dá um destaque visual para deixar claro que ele foi aberto.
+  function abrirDisponibilidadePeloCartao() {
+    handleAbrirEdicaoDisponibilidade();
+    disponibilidadeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setDestacandoDisponibilidade(true);
+    window.setTimeout(() => setDestacandoDisponibilidade(false), 1200);
+  }
+
   function handleCancelarEdicaoDisponibilidade() {
     setFormDisponibilidade({ ...disponibilidade });
     setModoEdicaoDisponibilidade(false);
@@ -710,9 +729,26 @@ export default function Profile() {
         onLogout={handleLogout}
         onEditProfile={abrirEdicaoPerfil}
       />
+      <ComBarraLateral usuario={usuario}>
 
       {/* conteudo principal */}
       <main className="perfil-main">
+        <div className="perfil-conteudo">
+          <CompletarPerfil
+            usuario={{
+              ...usuario,
+              servicos: servicosOferecidos,
+              disponibilidade: disponibilidadePreenchida ? disponibilidade : null,
+              localizacao: { cidade: formPerfil.cidade },
+            }}
+            fotoPreenchida={temFotoPropria}
+            onCompletar={{
+              foto: () => inputFotoRef.current?.click(),
+              servico: () => setModalOferecoAberto(true),
+              disponibilidade: abrirDisponibilidadePeloCartao,
+              cidade: abrirEdicaoPerfil,
+            }}
+          />
         <section className="perfil-card-container" aria-label="Perfil do Usuário">
           {/* cabecalho do perfil */}
           <div className="perfil-topo">
@@ -720,22 +756,48 @@ export default function Profile() {
             <div className="perfil-usuario-col">
               <div className="perfil-avatar-wrapper">
                 {usuario.isNovo && <span className="perfil-badge-novo">Novo</span>}
+                {/* com foto: clicar amplia (a câmera troca); sem foto: clicar já escolhe uma */}
                 <button
                   type="button"
-                  className="perfil-avatar-botao"
-                  onClick={() => inputFotoRef.current?.click()}
+                  className={`perfil-avatar-botao${temFotoPropria ? ' perfil-avatar-botao--ampliar' : ''}`}
+                  onClick={() => (temFotoPropria ? setAvatarAmpliado(true) : inputFotoRef.current?.click())}
                   disabled={enviandoFoto}
-                  aria-label="Alterar foto de perfil"
+                  aria-label={temFotoPropria ? 'Ampliar foto de perfil' : 'Adicionar foto de perfil'}
                 >
                   <img
                     src={usuario.avatar_url || avatarPadrao}
                     alt={`Foto de ${usuario.name}`}
                     className="perfil-avatar-foto"
                   />
-                  <span className="perfil-avatar-trocar">
-                    {enviandoFoto ? 'Enviando...' : 'Alterar foto'}
-                  </span>
+                  {(!temFotoPropria || enviandoFoto) && (
+                    <span className="perfil-avatar-trocar">
+                      {enviandoFoto ? 'Enviando...' : 'Adicionar foto'}
+                    </span>
+                  )}
                 </button>
+                {temFotoPropria && (
+                  <button
+                    type="button"
+                    className="perfil-avatar-camera"
+                    onClick={() => inputFotoRef.current?.click()}
+                    disabled={enviandoFoto}
+                    aria-label="Trocar foto de perfil"
+                    title="Trocar foto"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </button>
+                )}
+                {avatarAmpliado && (
+                  <FotoAmpliada
+                    src={usuario.avatar_url}
+                    alt={`Foto de ${usuario.name}`}
+                    legenda={usuario.name}
+                    onClose={() => setAvatarAmpliado(false)}
+                  />
+                )}
                 <input
                   ref={inputFotoRef}
                   type="file"
@@ -751,19 +813,14 @@ export default function Profile() {
                 {[usuario.profession, usuario.location].filter(Boolean).join(' | ')}
               </p>
 
-              {/* estrelas de avaliacao */}
-              <div className="perfil-avaliacao-estrelas" aria-label={`Avaliação: ${usuario.rating} estrelas`}>
-                {[1, 2, 3, 4, 5].map((estrela) => (
-                  <svg
-                    key={estrela}
-                    className="perfil-estrela-icone"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
-                ))}
-                <span className="perfil-nota-texto">{usuario.rating}</span>
+              {/* estrelas de avaliacao (média das avaliações recebidas) */}
+              <div className="perfil-avaliacao-estrelas">
+                <Estrelas nota={resumoAvaliacoes?.media ?? 0} tamanho={18} />
+                <span className="perfil-nota-texto">
+                  {resumoAvaliacoes?.total
+                    ? resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
+                    : 'Sem avaliações'}
+                </span>
               </div>
 
               <button
@@ -777,6 +834,17 @@ export default function Profile() {
                 </svg>
                 Editar perfil
               </button>
+              <button
+                type="button"
+                className="perfil-btn-publicacoes"
+                onClick={() => setPublicacoesAbertas(true)}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M7 8h10M7 12h10M7 16h6" />
+                </svg>
+                Ver minhas publicações
+              </button>
             </div>
 
             {/* metricas e sobre mim */}
@@ -786,10 +854,14 @@ export default function Profile() {
                 <div className="perfil-metrica-item">
                   <div className="perfil-metrica-valor-wrapper">
                     <span className="perfil-metrica-estrela-amarela" aria-hidden="true">★</span>
-                    <span className="perfil-metrica-valor">{usuario.rating}</span>
+                    <span className="perfil-metrica-valor">
+                      {resumoAvaliacoes?.total
+                        ? resumoAvaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
+                        : '–'}
+                    </span>
                   </div>
                   <span className="perfil-metrica-rotulo">
-                    ({usuario.totalRatings} avaliações)
+                    ({resumoAvaliacoes?.total ?? 0} {resumoAvaliacoes?.total === 1 ? 'avaliação' : 'avaliações'})
                   </span>
                 </div>
 
@@ -799,7 +871,8 @@ export default function Profile() {
                 </div>
 
                 <div className="perfil-metrica-item">
-                  <span className="perfil-metrica-valor">{usuario.taxaConclusao}</span>
+                  {/* dos encontros que terminaram, % concluídos (– enquanto não houver nenhum) */}
+                  <span className="perfil-metrica-valor">{usuario.taxa_conclusao != null ? `${usuario.taxa_conclusao}%` : '–'}</span>
                   <span className="perfil-metrica-rotulo">Taxa de conclusão</span>
                 </div>
               </div>
@@ -1091,7 +1164,7 @@ export default function Profile() {
                     <div
                       key={item.id}
                       className="portfolio-foto-card"
-                      onClick={() => setModalPortfolioAberto(true)}
+                      onClick={() => setItemAmpliado(item)}
                       title={item.titulo}
                     >
                       <img src={item.imagem} alt={item.titulo} className="portfolio-foto-img" />
@@ -1201,317 +1274,312 @@ export default function Profile() {
             )}
           </section>
 
-          {/* secao avaliacoes */}
-          <section className="perfil-avaliacoes-secao" aria-label="Avaliações">
-            <div className="perfil-avaliacoes-header">
-              <h2 className="perfil-avaliacoes-titulo">Avaliações</h2>
-              <button
-                type="button"
-                className="perfil-portfolio-ver-tudo"
-                onClick={() => setModalAvaliacoesAberto(true)}
+          {/* layout do Figma: avaliações à esquerda, disponibilidade à direita */}
+          <div className="perfil-grade-avaliacoes">
+            <div className="perfil-grade-coluna">
+              <AvaliacoesPerfil usuarioId={usuario.id} proprio onResumo={setResumoAvaliacoes} previa />
+            </div>
+            <div className="perfil-grade-coluna">
+              {/* secao disponibilidade */}
+              <section
+                ref={disponibilidadeRef}
+                className={`perfil-disponibilidade-secao${destacandoDisponibilidade ? ' perfil-disponibilidade-secao--destaque' : ''}`}
+                aria-label="Disponibilidade"
               >
-                Ver tudo
-              </button>
-            </div>
+                <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
 
-            <div className="perfil-avaliacoes-card">
-              <p className="perfil-avaliacoes-vazio-texto">
-                Nenhuma avaliação no momento
-              </p>
-            </div>
-          </section>
+                {!disponibilidadePreenchida && !modoEdicaoDisponibilidade ? (
+                  /* estado vazio inicial */
+                  <>
+                    <div
+                      className="perfil-disponibilidade-card-vazio"
+                      onClick={handleAbrirEdicaoDisponibilidade}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAbrirEdicaoDisponibilidade()}
+                      title="Clique para inserir sua disponibilidade"
+                    >
+                      <p className="perfil-disponibilidade-vazio-texto">
+                        Informe aqui seus dias, horários disponíveis e se o atendimento será online, presencial ou ambos.
+                      </p>
+                    </div>
+                    {/* abre o formulário (o "Salvar" de verdade fica dentro dele) */}
+                    <button
+                      type="button"
+                      className="perfil-disponibilidade-btn-salvar"
+                      onClick={handleAbrirEdicaoDisponibilidade}
+                    >
+                      Preencher disponibilidade
+                    </button>
+                  </>
+                ) : modoEdicaoDisponibilidade ? (
+                  /* formulario de insercao de disponibilidade */
+                  <>
+                    <div className="perfil-disponibilidade-card-preenchido perfil-disponibilidade-card-editando">
+                      <div className="disponibilidade-card-edit-header">
+                        <span className="disponibilidade-edit-badge">Inserir disponibilidade</span>
+                        {disponibilidadePreenchida && (
+                          <button
+                            type="button"
+                            className="disponibilidade-btn-cancelar-topo"
+                            onClick={handleCancelarEdicaoDisponibilidade}
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                      </div>
 
-          {/* secao disponibilidade */}
-          <section className="perfil-disponibilidade-secao" aria-label="Disponibilidade">
-            <h2 className="perfil-disponibilidade-titulo-central">Disponibilidade</h2>
+                      {/* dias disponiveis */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                            <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
+                            <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
+                            <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
+                            <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-dias-input" className="disponibilidade-item-titulo">Dias disponíveis</label>
+                          <input
+                            id="disp-dias-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.dias}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, dias: e.target.value })}
+                            placeholder="Ex: Segunda a Sexta"
+                            maxLength={100}
+                            required
+                          />
+                        </div>
+                      </div>
 
-            {!disponibilidadePreenchida && !modoEdicaoDisponibilidade ? (
-              /* estado vazio inicial */
-              <>
-                <div
-                  className="perfil-disponibilidade-card-vazio"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAbrirEdicaoDisponibilidade()}
-                  title="Clique para inserir sua disponibilidade"
-                >
-                  <p className="perfil-disponibilidade-vazio-texto">
-                    Informe aqui seus dias, horários disponíveis e se o atendimento será online, presencial ou ambos.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="perfil-disponibilidade-btn-salvar"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                >
-                  Salvar
-                </button>
-              </>
-            ) : modoEdicaoDisponibilidade ? (
-              /* formulario de insercao de disponibilidade */
-              <>
-                <div className="perfil-disponibilidade-card-preenchido perfil-disponibilidade-card-editando">
-                  <div className="disponibilidade-card-edit-header">
-                    <span className="disponibilidade-edit-badge">Inserir disponibilidade</span>
-                    {disponibilidadePreenchida && (
+                      {/* horarios */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="13" r="8" />
+                            <polyline points="12 9 12 13 15 15" />
+                            <line x1="5" y1="3" x2="2" y2="6" />
+                            <line x1="19" y1="3" x2="22" y2="6" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-horarios-input" className="disponibilidade-item-titulo">Horários</label>
+                          <input
+                            id="disp-horarios-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.horarios}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, horarios: e.target.value })}
+                            placeholder="Ex: 09:00 hrs às 12:00hrs | 14:00hrs às 17:00 hrs"
+                            maxLength={150}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {/* atendimentos */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="12" rx="2" />
+                            <line x1="2" y1="20" x2="22" y2="20" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-atendimentos-select" className="disponibilidade-item-titulo">Atendimentos</label>
+                          <select
+                            id="disp-atendimentos-select"
+                            className="disponibilidade-item-select"
+                            value={formDisponibilidade.atendimentos}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, atendimentos: e.target.value })}
+                          >
+                            <option value="Presencial">Presencial</option>
+                            <option value="Online">Online</option>
+                            <option value="Online e Presencial">Online e Presencial</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* distancia maxima */}
+                      <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos disponibilidade-campo-editavel">
+                          <label htmlFor="disp-distancia-input" className="disponibilidade-item-titulo">Distância Máxima</label>
+                          <input
+                            id="disp-distancia-input"
+                            type="text"
+                            className="disponibilidade-item-input"
+                            value={formDisponibilidade.distancia}
+                            onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, distancia: e.target.value })}
+                            placeholder="Ex: Fortaleza e região"
+                            maxLength={100}
+                          />
+                        </div>
+                      </div>
+
+                      {/* mensagem de flexibilidade */}
+                      <div className="disponibilidade-bloco-destaque disponibilidade-bloco-destaque-editavel">
+                        <label htmlFor="disp-mensagem-textarea" className="disponibilidade-destaque-rotulo">
+                          Mensagem sobre flexibilidade
+                        </label>
+                        <textarea
+                          id="disp-mensagem-textarea"
+                          className="disponibilidade-textarea-destaque"
+                          value={formDisponibilidade.mensagem}
+                          onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, mensagem: e.target.value })}
+                          placeholder="Gosto de trabalhar com flexibilidade de horários. Vamos combinar?"
+                          maxLength={240}
+                          rows={2}
+                        />
+                      </div>
+                    </div>
+
+                    {erroDisponibilidade && <p className="perfil-erro" role="alert">{erroDisponibilidade}</p>}
+
+                    {/* acoes de salvar e cancelar */}
+                    <div className="disponibilidade-acoes-botoes">
+                      {disponibilidadePreenchida && (
+                        <button
+                          type="button"
+                          className="perfil-disponibilidade-btn-cancelar"
+                          onClick={handleCancelarEdicaoDisponibilidade}
+                          disabled={salvandoDisponibilidade}
+                        >
+                          Cancelar
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="disponibilidade-btn-cancelar-topo"
-                        onClick={handleCancelarEdicaoDisponibilidade}
+                        className="perfil-disponibilidade-btn-salvar"
+                        onClick={handleSalvarDisponibilidade}
+                        disabled={salvandoDisponibilidade}
                       >
-                        Cancelar
+                        {salvandoDisponibilidade ? 'Salvando...' : 'Salvar'}
                       </button>
-                    )}
-                  </div>
-
-                  {/* dias disponiveis */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                        <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
-                        <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
-                        <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
-                        <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
-                        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
-                      </svg>
                     </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-dias-input" className="disponibilidade-item-titulo">Dias disponíveis</label>
-                      <input
-                        id="disp-dias-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.dias}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, dias: e.target.value })}
-                        placeholder="Ex: Segunda a Sexta"
-                        maxLength={100}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* horarios */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="13" r="8" />
-                        <polyline points="12 9 12 13 15 15" />
-                        <line x1="5" y1="3" x2="2" y2="6" />
-                        <line x1="19" y1="3" x2="22" y2="6" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-horarios-input" className="disponibilidade-item-titulo">Horários</label>
-                      <input
-                        id="disp-horarios-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.horarios}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, horarios: e.target.value })}
-                        placeholder="Ex: 09:00 hrs às 12:00hrs | 14:00hrs às 17:00 hrs"
-                        maxLength={150}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* atendimentos */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="12" rx="2" />
-                        <line x1="2" y1="20" x2="22" y2="20" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-atendimentos-select" className="disponibilidade-item-titulo">Atendimentos</label>
-                      <select
-                        id="disp-atendimentos-select"
-                        className="disponibilidade-item-select"
-                        value={formDisponibilidade.atendimentos}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, atendimentos: e.target.value })}
-                      >
-                        <option value="Presencial">Presencial</option>
-                        <option value="Online">Online</option>
-                        <option value="Online e Presencial">Online e Presencial</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* distancia maxima */}
-                  <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos disponibilidade-campo-editavel">
-                      <label htmlFor="disp-distancia-input" className="disponibilidade-item-titulo">Distância Máxima</label>
-                      <input
-                        id="disp-distancia-input"
-                        type="text"
-                        className="disponibilidade-item-input"
-                        value={formDisponibilidade.distancia}
-                        onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, distancia: e.target.value })}
-                        placeholder="Ex: Fortaleza e região"
-                        maxLength={100}
-                      />
-                    </div>
-                  </div>
-
-                  {/* mensagem de flexibilidade */}
-                  <div className="disponibilidade-bloco-destaque disponibilidade-bloco-destaque-editavel">
-                    <label htmlFor="disp-mensagem-textarea" className="disponibilidade-destaque-rotulo">
-                      Mensagem sobre flexibilidade
-                    </label>
-                    <textarea
-                      id="disp-mensagem-textarea"
-                      className="disponibilidade-textarea-destaque"
-                      value={formDisponibilidade.mensagem}
-                      onChange={(e) => setFormDisponibilidade({ ...formDisponibilidade, mensagem: e.target.value })}
-                      placeholder="Gosto de trabalhar com flexibilidade de horários. Vamos combinar?"
-                      maxLength={240}
-                      rows={2}
-                    />
-                  </div>
-                </div>
-
-                {erroDisponibilidade && <p className="perfil-erro" role="alert">{erroDisponibilidade}</p>}
-
-                {/* acoes de salvar e cancelar */}
-                <div className="disponibilidade-acoes-botoes">
-                  {disponibilidadePreenchida && (
-                    <button
-                      type="button"
-                      className="perfil-disponibilidade-btn-cancelar"
-                      onClick={handleCancelarEdicaoDisponibilidade}
-                      disabled={salvandoDisponibilidade}
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="perfil-disponibilidade-btn-salvar"
-                    onClick={handleSalvarDisponibilidade}
-                    disabled={salvandoDisponibilidade}
-                  >
-                    {salvandoDisponibilidade ? 'Salvando...' : 'Salvar'}
-                  </button>
-                </div>
-              </>
-            ) : (
-              /* estado preenchido salvo */
-              <>
-                <div className="perfil-disponibilidade-card-preenchido">
-                  <div className="disponibilidade-card-topo-acoes">
-                    <button
-                      type="button"
-                      className="perfil-disponibilidade-alterar-btn"
-                      onClick={handleAbrirEdicaoDisponibilidade}
-                      title="Alterar disponibilidade"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                      Alterar
-                    </button>
-                  </div>
-
-                  {/* dias disponiveis */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                        <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
-                        <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
-                        <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
-                        <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
-                        <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Dias disponíveis</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.dias}</p>
-                    </div>
-                  </div>
-
-                  {/* horarios */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="13" r="8" />
-                        <polyline points="12 9 12 13 15 15" />
-                        <line x1="5" y1="3" x2="2" y2="6" />
-                        <line x1="19" y1="3" x2="22" y2="6" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Horários</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.horarios}</p>
-                    </div>
-                  </div>
-
-                  {/* atendimentos */}
-                  <div className="disponibilidade-linha-item">
-                    <div className="disponibilidade-icone-wrapper">
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="12" rx="2" />
-                        <line x1="2" y1="20" x2="22" y2="20" />
-                      </svg>
-                    </div>
-                    <div className="disponibilidade-textos">
-                      <h3 className="disponibilidade-item-titulo">Atendimentos</h3>
-                      <p className="disponibilidade-item-subtitulo">{disponibilidade.atendimentos}</p>
-                    </div>
-                  </div>
-
-                  {/* distancia maxima (opcional) */}
-                  {disponibilidade.distancia && (
-                    <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
-                      <div className="disponibilidade-icone-wrapper">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                          <circle cx="12" cy="10" r="3" />
-                        </svg>
+                  </>
+                ) : (
+                  /* estado preenchido salvo */
+                  <>
+                    <div className="perfil-disponibilidade-card-preenchido">
+                      <div className="disponibilidade-card-topo-acoes">
+                        <button
+                          type="button"
+                          className="perfil-disponibilidade-alterar-btn"
+                          onClick={handleAbrirEdicaoDisponibilidade}
+                          title="Alterar disponibilidade"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                          </svg>
+                          Alterar
+                        </button>
                       </div>
-                      <div className="disponibilidade-textos">
-                        <h3 className="disponibilidade-item-titulo">Distância Máxima</h3>
-                        <p className="disponibilidade-item-subtitulo">{disponibilidade.distancia}</p>
+
+                      {/* dias disponiveis */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                            <line x1="8" y1="14" x2="8.01" y2="14" strokeWidth="3" />
+                            <line x1="12" y1="14" x2="12.01" y2="14" strokeWidth="3" />
+                            <line x1="16" y1="14" x2="16.01" y2="14" strokeWidth="3" />
+                            <line x1="8" y1="18" x2="8.01" y2="18" strokeWidth="3" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="3" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Dias disponíveis</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.dias}</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
 
-                  {/* mensagem de flexibilidade (opcional) */}
-                  {disponibilidade.mensagem && (
-                    <div className="disponibilidade-bloco-destaque">
-                      <p>{disponibilidade.mensagem}</p>
-                    </div>
-                  )}
-                </div>
+                      {/* horarios */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="13" r="8" />
+                            <polyline points="12 9 12 13 15 15" />
+                            <line x1="5" y1="3" x2="2" y2="6" />
+                            <line x1="19" y1="3" x2="22" y2="6" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Horários</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.horarios}</p>
+                        </div>
+                      </div>
 
-                {/* botao de salvar disponibilidade */}
-                <button
-                  type="button"
-                  className="perfil-disponibilidade-btn-salvar"
-                  onClick={handleAbrirEdicaoDisponibilidade}
-                >
-                  Salvar
-                </button>
-              </>
-            )}
-          </section>
+                      {/* atendimentos */}
+                      <div className="disponibilidade-linha-item">
+                        <div className="disponibilidade-icone-wrapper">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="12" rx="2" />
+                            <line x1="2" y1="20" x2="22" y2="20" />
+                          </svg>
+                        </div>
+                        <div className="disponibilidade-textos">
+                          <h3 className="disponibilidade-item-titulo">Atendimentos</h3>
+                          <p className="disponibilidade-item-subtitulo">{disponibilidade.atendimentos}</p>
+                        </div>
+                      </div>
+
+                      {/* distancia maxima (opcional) */}
+                      {disponibilidade.distancia && (
+                        <div className="disponibilidade-linha-item" style={{ borderBottom: 'none' }}>
+                          <div className="disponibilidade-icone-wrapper">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                              <circle cx="12" cy="10" r="3" />
+                            </svg>
+                          </div>
+                          <div className="disponibilidade-textos">
+                            <h3 className="disponibilidade-item-titulo">Distância Máxima</h3>
+                            <p className="disponibilidade-item-subtitulo">{disponibilidade.distancia}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* mensagem de flexibilidade (opcional) */}
+                      {disponibilidade.mensagem && (
+                        <div className="disponibilidade-bloco-destaque">
+                          <p>{disponibilidade.mensagem}</p>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </section>
+            </div>
+          </div>
+
+          {publicacoesAbertas && (
+            <PublicacoesPerfil
+              usuarioId={usuario.id}
+              nome={usuario.name}
+              usuario={usuario}
+              proprio
+              onClose={() => setPublicacoesAbertas(false)}
+            />
+          )}
         </section>
+        </div>
       </main>
 
       {/* modal de servicos oferecidos */}
@@ -1796,7 +1864,7 @@ export default function Profile() {
                   className="portfolio-edicao-input"
                 />
               </label>
-              <p className="portfolio-edicao-dica">JPG, PNG ou WEBP, até 4 MB.</p>
+              <p className="portfolio-edicao-dica">JPG, PNG ou WEBP, até {TEXTO_TAMANHO_MAXIMO}.</p>
             </div>
 
             <div className="modal-form-grupo">
@@ -1838,7 +1906,7 @@ export default function Profile() {
         <form onSubmit={handleSalvarFotoPortfolio} className="modal-body">
           <div className="modal-form-grupo">
             <label htmlFor="portfolio-imagem" className="modal-label">
-              Foto do trabalho (JPG, PNG ou WEBP, até 4 MB)
+              Foto do trabalho (JPG, PNG ou WEBP, até {TEXTO_TAMANHO_MAXIMO})
             </label>
             {formPortfolio.preview && (
               <img
@@ -1885,6 +1953,44 @@ export default function Profile() {
         </form>
       </Modal>
 
+      {/* item do portfolio ampliado (clique no card) */}
+      <Modal
+        isOpen={Boolean(itemAmpliado)}
+        onClose={() => setItemAmpliado(null)}
+        title={itemAmpliado?.titulo ?? ''}
+        className="modal-portfolio-ampliado"
+      >
+        {itemAmpliado && (
+          <div className="modal-body">
+            <img src={itemAmpliado.imagem} alt={itemAmpliado.titulo} className="portfolio-ampliado-img" />
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="modal-btn-cancel"
+                onClick={() => {
+                  const item = itemAmpliado;
+                  setItemAmpliado(null);
+                  handleRemoverFotoPortfolio(item);
+                }}
+              >
+                Excluir
+              </button>
+              <button
+                type="button"
+                className="modal-btn-submit"
+                onClick={() => {
+                  const item = itemAmpliado;
+                  setItemAmpliado(null);
+                  handleAbrirEdicaoPortfolio(item);
+                }}
+              >
+                Editar
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       {/* confirmacao de exclusao de foto do portfolio */}
       {exclusaoPortfolio && (
         <ConfirmarAcao
@@ -1909,22 +2015,7 @@ export default function Profile() {
         />
       )}
 
-      {/* modal de avaliacoes */}
-      <Modal
-        isOpen={modalAvaliacoesAberto}
-        onClose={() => setModalAvaliacoesAberto(false)}
-        title="Avaliações dos Usuários"
-      >
-        <div className="modal-body" style={{ textAlign: 'center', padding: '30px 16px' }}>
-          <div style={{ fontSize: '2.5rem', color: '#dedae5', marginBottom: '12px' }}>★</div>
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: '#2c2336' }}>
-            Nenhuma avaliação no momento
-          </h3>
-          <p style={{ margin: 0, fontSize: '0.875rem', color: '#726c7c' }}>
-            Quando você realizar trocas de serviços com outros usuários, os feedbacks e notas aparecerão aqui.
-          </p>
-        </div>
-      </Modal>
+      </ComBarraLateral>
     </div>
   );
 }

@@ -1,13 +1,18 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/Navbar/Navbar';
-import Sidebar from './components/Sidebar';
+import ComBarraLateral from '../../components/BarraLateral/BarraLateral';
 import TrocasMetricas from './components/TrocasMetricas';
 import TrocasFiltros from './components/TrocasFiltros';
 import TrocaCard from './components/TrocaCard';
 import TrocasEmpty from './components/TrocasEmpty';
 import TrocaModal from './components/TrocaModal';
-import { METRICAS_MOCK, TROCAS_MOCK } from './trocasMock';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
+import { FILTROS_TROCAS, paraCard } from './trocas';
+import { listarMinhasTrocas, favoritarServico, recusarSolicitacao, desfazerRecusa } from '../../services/matchService';
+import ConfirmarAcao from '../../components/ConfirmarAcao/ConfirmarAcao';
+import { logout } from '../../services/authService';
+import { avaliarEncontro } from '../../services/avaliacaoService';
 import avatarPadrao from '../../assets/avatar-padrao.svg';
 import './MinhasTrocas.css';
 
@@ -26,17 +31,65 @@ export default function MinhasTrocas() {
     [usuario]
   );
 
-  const [metricas, setMetricas] = useState(METRICAS_MOCK);
-  const [trocas, setTrocas] = useState(TROCAS_MOCK);
+  const [metricas, setMetricas] = useState({ ativas: 0, aguardando: 0, concluidas: 0 });
+  const [trocas, setTrocas] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState('');
+  const [aceitando, setAceitando] = useState(false);
+  const [avaliando, setAvaliando] = useState(false);
+  const [erroAvaliacao, setErroAvaliacao] = useState('');
   const [filtro, setFiltro] = useState('todas');
   const [busca, setBusca] = useState('');
   const [ordenacao, setOrdenacao] = useState('recentes');
   const [dropdownAberto, setDropdownAberto] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [recusando, setRecusando] = useState(null); // troca a confirmar a recusa
+  const [desfazer, setDesfazer] = useState(null); // { id, nome } da última recusa, para o "Desfazer"
   const [modalAtivo, setModalAtivo] = useState(null);
+
+  // links das notificações: ?filtro=solicitacoes abre a aba; ?avaliar=<id da troca> abre a avaliação.
+  // Aplicado uma vez por link, depois que a lista carrega (ajuste de estado durante a renderização,
+  // no lugar de um useEffect que só copiaria a URL para o estado).
+  const [params] = useSearchParams();
+  const linkAtual = params.toString();
+  const [linkAplicado, setLinkAplicado] = useState('');
 
   const dropdownRef = useRef(null);
 
+  // "recarregar" muda quando algo é aceito: busca a lista de novo
+  const [recarregar, setRecarregar] = useState(0);
+  useEffect(() => {
+    let ativo = true;
+    listarMinhasTrocas()
+      .then((resposta) => {
+        if (!ativo) return;
+        setTrocas((resposta?.data ?? []).map(paraCard));
+        setMetricas(resposta?.meta?.metricas ?? { ativas: 0, aguardando: 0, concluidas: 0 });
+        setErroCarregar('');
+      })
+      .catch((erro) => {
+        if (!ativo) return;
+        if (erro.status === 401 || erro.status === 419) {
+          navigate('/login', { replace: true });
+          return;
+        }
+        setErroCarregar('Não foi possível carregar suas trocas.');
+      })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [recarregar, navigate]);
+
+
+  if (linkAtual && linkAtual !== linkAplicado && !carregando) {
+    setLinkAplicado(linkAtual);
+    const filtroDoLink = params.get('filtro');
+    if (FILTROS_TROCAS.some((f) => f.id === filtroDoLink)) setFiltro(filtroDoLink);
+    const paraAvaliar = trocas.find((t) => t.id === params.get('avaliar') && t.avaliacaoPendente);
+    if (paraAvaliar) {
+      setFiltro('concluidas');
+      setModalAtivo({ tipo: 'avaliar', troca: paraAvaliar });
+    }
+  }
 
   const primeiroNome = usuario?.name?.split(' ')[0] ?? '';
   const trocasComUsuario = useMemo(
@@ -103,99 +156,120 @@ export default function MinhasTrocas() {
         (a.parceiro?.nome || '').localeCompare(b.parceiro?.nome || '')
       );
     } else if (ordenacao === 'antigas') {
-      resultado.reverse();
+      resultado.sort((a, b) => a.dataOrdenacao - b.dataOrdenacao);
+    } else {
+      resultado.sort((a, b) => b.dataOrdenacao - a.dataOrdenacao);
     }
 
     return resultado;
   }, [trocasComUsuario, filtro, busca, ordenacao]);
 
 
-  function handleConversar() {
-    navigate('/chat');
+  // a conversa já abre direto na troca certa
+  function handleConversar(troca) {
+    navigate(troca?.matchId ? `/chat?match=${troca.matchId}` : '/chat');
   }
 
   function handleVerDetalhes(troca, tipo = 'detalhes') {
     setModalAtivo({ tipo, troca });
   }
 
-  function handleConcluir(trocaAlvo) {
-    setTrocas((prev) =>
-      prev.map((t) =>
-        t.id === trocaAlvo.id
-          ? {
-              ...t,
-              status: 'concluida',
-              statusLabel: 'Concluída',
-              badgeVariant: 'concluida',
-              dataConclusao: 'Hoje',
-            }
-          : t
-      )
-    );
-
-    setMetricas((prev) => ({
-      ...prev,
-      ativas: Math.max(0, prev.ativas - 1),
-      concluidas: prev.concluidas + 1,
-    }));
-
-    setAviso(`A troca com ${trocaAlvo.parceiro?.nome} foi marcada como concluída!`);
+  // a troca é concluída pelo agendamento (quando o encontro acontece), na tela de Agendamentos
+  function handleAgendar() {
+    navigate('/agendamentos');
   }
 
-  function handleAceitar(trocaAlvo) {
-    setTrocas((prev) =>
-      prev.map((t) =>
-        t.id === trocaAlvo.id
-          ? {
-              ...t,
-              status: 'em_andamento',
-              statusLabel: 'Em andamento',
-              badgeVariant: 'em_andamento',
-            }
-          : t
-      )
-    );
-
-    setMetricas((prev) => ({
-      ...prev,
-      aguardando: Math.max(0, prev.aguardando - 1),
-      ativas: prev.ativas + 1,
-    }));
-
-    setAviso(`Proposta de ${trocaAlvo.parceiro?.nome} aceita com sucesso! Status alterado para Em andamento.`);
+  function handleVerPerfil(troca) {
+    if (troca.parceiro?.id) navigate(`/perfil/${troca.parceiro.id}`);
   }
 
-  function handleRecusar(trocaAlvo) {
-    setTrocas((prev) =>
-      prev.map((t) =>
-        t.id === trocaAlvo.id
-          ? {
-              ...t,
-              status: 'cancelada',
-              statusLabel: 'Cancelada',
-              badgeVariant: 'cancelada',
-            }
-          : t
-      )
-    );
-
-    setMetricas((prev) => ({
-      ...prev,
-      aguardando: Math.max(0, prev.aguardando - 1),
-    }));
-
-    setAviso(`Proposta de troca com ${trocaAlvo.parceiro?.nome} recusada.`);
+  function handleAceitar(troca) {
+    setModalAtivo({ tipo: 'aceitar', troca });
   }
 
-  // Ação 6: Avaliar Troca
-  function handleAvaliar(trocaAlvo) {
-    setModalAtivo({ tipo: 'avaliar', troca: trocaAlvo });
+  // aceitar = favoritar um serviço da pessoa; como ela já favoritou um meu, a API cria o match
+  async function handleConfirmarAceite(troca, servicoId) {
+    setAceitando(true);
+    try {
+      await favoritarServico(servicoId);
+      setModalAtivo(null);
+      setAviso(`Troca com ${troca.parceiro?.nome} aceita! Agora vocês podem conversar e marcar um horário.`);
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setModalAtivo(null);
+      setAviso(Object.values(erro.errors ?? {})[0]?.[0] ?? 'Não foi possível aceitar a troca. Tente novamente.');
+    } finally {
+      setAceitando(false);
+    }
   }
 
-  // Confirmação da Avaliação
-  function handleConfirmarAvaliacao(trocaAlvo, nota) {
-    setModalAtivo(null);
-    setAviso(`Avaliação de ${nota} estrelas enviada para ${trocaAlvo.parceiro?.nome}! Obrigado pelo feedback.`);
+  function handleAvaliar(troca) {
+    setErroAvaliacao('');
+    setModalAtivo({ tipo: 'avaliar', troca });
+  }
+
+  async function handleConfirmarAvaliacao(troca, nota, comentario) {
+    setAvaliando(true);
+    setErroAvaliacao('');
+    try {
+      const resposta = await avaliarEncontro(troca.avaliacaoPendente.agendamento_id, { nota, comentario });
+      setModalAtivo(null);
+      const primeiroNome = troca.parceiro?.nome?.split(' ')[0] ?? '';
+      setAviso(resposta?.data?.visivel
+        ? `Avaliação enviada! Ela já aparece no perfil de ${primeiroNome}.`
+        : `Avaliação enviada! Ela aparece no perfil de ${primeiroNome} quando vocês dois avaliarem (ou em até 14 dias).`);
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setErroAvaliacao(Object.values(erro.errors ?? {})[0]?.[0] ?? erro.message ?? 'Não foi possível enviar a avaliação.');
+    } finally {
+      setAvaliando(false);
+    }
+  }
+
+  async function confirmarRecusa() {
+    const troca = recusando;
+    setRecusando(null);
+    try {
+      await recusarSolicitacao(troca.parceiro.id);
+      setAviso(`Solicitação de ${troca.parceiro.nome} recusada.`);
+      setDesfazer({ id: troca.parceiro.id, nome: troca.parceiro.nome });
+      setRecarregar((n) => n + 1);
+    } catch (erro) {
+      if (erro.status === 401 || erro.status === 419) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setAviso('Não foi possível recusar agora. Tente novamente.');
+    }
+  }
+
+  async function desfazerUltimaRecusa() {
+    const alvo = desfazer;
+    setDesfazer(null);
+    try {
+      await desfazerRecusa(alvo.id);
+      setAviso(`A solicitação de ${alvo.nome} voltou para a sua lista.`);
+      setRecarregar((n) => n + 1);
+    } catch {
+      setAviso('Não foi possível desfazer agora. Tente novamente.');
+    }
+  }
+
+  async function sair() {
+    try {
+      await logout();
+      navigate('/login');
+    } catch {
+      setAviso('Não foi possível sair. Tente novamente.');
+    }
   }
 
   return (
@@ -203,13 +277,12 @@ export default function MinhasTrocas() {
       {/* 1. Header Oficial Swappify */}
       <Navbar
         usuario={usuarioLogado}
-        onLogout={() => navigate('/login')}
+        onLogout={sair}
         onEditProfile={() => navigate('/perfil')}
       />
 
+      <ComBarraLateral usuario={usuarioLogado}>
       <div className="minhas-trocas-layout">
-        {/* 2. Sidebar Lateral */}
-        <Sidebar usuario={usuarioLogado} />
 
         {/* 3. Conteúdo Principal */}
         <main className="minhas-trocas-main" id="main-content">
@@ -276,10 +349,15 @@ export default function MinhasTrocas() {
                   </svg>
                   {aviso}
                 </span>
+                {desfazer && (
+                  <button type="button" className="minhas-trocas-aviso-desfazer" onClick={desfazerUltimaRecusa}>
+                    Desfazer
+                  </button>
+                )}
                 <button
                   type="button"
                   className="minhas-trocas-aviso-fechar"
-                  onClick={() => setAviso('')}
+                  onClick={() => { setAviso(''); setDesfazer(null); }}
                   aria-label="Fechar notificação"
                 >
                   ✕
@@ -417,7 +495,16 @@ export default function MinhasTrocas() {
             />
 
             {/* 6. Lista de Cards de Troca */}
-            {trocasFiltradas.length > 0 ? (
+            {carregando ? (
+              <Esqueleto variante="linha" quantidade={3} rotulo="Carregando suas trocas" />
+            ) : erroCarregar ? (
+              <p className="minhas-trocas-erro" role="alert">
+                {erroCarregar}{' '}
+                <button type="button" onClick={() => { setCarregando(true); setRecarregar((n) => n + 1); }}>
+                  Tentar novamente
+                </button>
+              </p>
+            ) : trocasFiltradas.length > 0 ? (
               <section className="minhas-trocas-lista" aria-label="Lista de trocas">
                 {trocasFiltradas.map((troca) => (
                   <TrocaCard
@@ -425,9 +512,10 @@ export default function MinhasTrocas() {
                     troca={troca}
                     onConversar={handleConversar}
                     onVerDetalhes={handleVerDetalhes}
-                    onConcluir={handleConcluir}
+                    onAgendar={handleAgendar}
                     onAceitar={handleAceitar}
-                    onRecusar={handleRecusar}
+                    onVerPerfil={handleVerPerfil}
+                    onRecusar={setRecusando}
                     onAvaliar={handleAvaliar}
                   />
                 ))}
@@ -447,6 +535,18 @@ export default function MinhasTrocas() {
           </div>
         </main>
       </div>
+      </ComBarraLateral>
+
+      {recusando && (
+        <ConfirmarAcao
+          titulo={`Recusar a solicitação de ${recusando.parceiro?.nome}?`}
+          mensagem={`Ela some da sua lista e das notificações. ${recusando.parceiro?.nome?.split(' ')[0]} não é avisada. Se mudar de ideia, dá para desfazer logo em seguida.`}
+          rotuloConfirmar="Recusar"
+          perigo
+          onConfirmar={confirmarRecusa}
+          onCancelar={() => setRecusando(null)}
+        />
+      )}
 
       {/* Modal de Detalhes ou Avaliação */}
       {modalAtivo && (
@@ -454,7 +554,11 @@ export default function MinhasTrocas() {
           tipo={modalAtivo.tipo}
           troca={modalAtivo.troca}
           onClose={() => setModalAtivo(null)}
+          onConfirmarAceite={handleConfirmarAceite}
+          aceitando={aceitando}
           onConfirmarAvaliacao={handleConfirmarAvaliacao}
+          avaliando={avaliando}
+          erroAvaliacao={erroAvaliacao}
         />
       )}
     </div>
