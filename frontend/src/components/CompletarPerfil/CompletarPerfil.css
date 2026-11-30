@@ -1,0 +1,35 @@
+.completar-perfil {
+  max-width: 680px;
+  margin: 0 auto 24px;
+  padding: 22px;
+  border: 1px solid #e3d8ef;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #fff 0%, #fbf7ff 100%);
+  box-shadow: 0 5px 18px rgba(74, 45, 98, 0.08);
+}
+
+.completar-perfil-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.completar-perfil-selo { margin: 0 0 4px; color: #7950a6; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.completar-perfil h2 { margin: 0; color: #352040; font-size: 1.25rem; }
+.completar-perfil-cabecalho p:not(.completar-perfil-selo) { margin: 5px 0 0; color: #74697c; font-size: .9rem; line-height: 1.4; }
+.completar-perfil-cabecalho strong { flex: 0 0 auto; padding: 8px 11px; border-radius: 999px; background: #eee4f7; color: #5e377c; font-size: .88rem; }
+.completar-perfil-barra { height: 8px; margin: 18px 0; overflow: hidden; border-radius: 999px; background: #e9e2ee; }
+.completar-perfil-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7040a6, #a36ed0); transition: width .25s ease; }
+.completar-perfil-etapas { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.completar-perfil-etapa { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; padding: 11px; border: 1px solid #eadff1; border-radius: 11px; background: #fff; color: #34243f; text-align: left; font: inherit; cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.completar-perfil-etapa:hover:not(:disabled) { border-color: #9565ba; box-shadow: 0 3px 10px rgba(96, 54, 130, .12); transform: translateY(-1px); }
+.completar-perfil-etapa:focus-visible { outline: 2px solid #7b4ba8; outline-offset: 2px; }
+.completar-perfil-etapa--concluida { border-color: #d7eadb; background: #fbfffb; color: #53745c; cursor: default; }
+.completar-perfil-icone { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #f0e8f8; color: #7546a0; font-weight: 700; }
+.completar-perfil-etapa--concluida .completar-perfil-icone { background: #dff2e3; color: #3e8750; }
+.completar-perfil-etapa b, .completar-perfil-etapa small { display: block; }
+.completar-perfil-etapa b { font-size: .82rem; line-height: 1.25; }
+.completar-perfil-etapa small { margin-top: 3px; color: #786e80; font-size: .7rem; line-height: 1.25; }
+.completar-perfil-etapa em { color: #7848a3; font-size: .72rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+.completar-perfil-aviso { margin: 15px 0 0; padding: 9px 11px; border-radius: 9px; background: #fff2d9; color: #785218; font-size: .8rem; line-height: 1.35; }
+
+@media (max-width: 560px) {
+  .completar-perfil { padding: 17px; }
+  .completar-perfil-etapas { grid-template-columns: 1fr; }
+  .completar-perfil-cabecalho { gap: 10px; }
+}

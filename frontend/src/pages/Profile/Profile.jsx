@@ -16,6 +16,7 @@ import AvaliacoesPerfil from '../../components/Avaliacoes/AvaliacoesPerfil';
 import PublicacoesPerfil from '../../components/PublicacoesPerfil/PublicacoesPerfil';
 import Estrelas from '../../components/Avaliacoes/Estrelas';
 import FotoAmpliada from '../../components/FotoAmpliada/FotoAmpliada';
+import CompletarPerfil from '../../components/CompletarPerfil/CompletarPerfil';
 import './Profile.css';
 
 // dados iniciais do perfil
@@ -721,6 +722,22 @@ export default function Profile() {
 
       {/* conteudo principal */}
       <main className="perfil-main">
+        <div className="perfil-conteudo">
+          <CompletarPerfil
+            usuario={{
+              ...usuario,
+              servicos: servicosOferecidos,
+              disponibilidade: disponibilidadePreenchida ? disponibilidade : null,
+              localizacao: { cidade: formPerfil.cidade },
+            }}
+            fotoPreenchida={temFotoPropria}
+            onCompletar={{
+              foto: () => inputFotoRef.current?.click(),
+              servico: () => setModalOferecoAberto(true),
+              disponibilidade: handleAbrirEdicaoDisponibilidade,
+              cidade: abrirEdicaoPerfil,
+            }}
+          />
         <section className="perfil-card-container" aria-label="Perfil do Usuário">
           {/* cabecalho do perfil */}
           <div className="perfil-topo">
@@ -1547,6 +1564,7 @@ export default function Profile() {
             />
           )}
         </section>
+        </div>
       </main>
 
       {/* modal de servicos oferecidos */}

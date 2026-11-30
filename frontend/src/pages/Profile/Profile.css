@@ -14,6 +14,15 @@
   justify-content: center;
 }
 
+.perfil-conteudo {
+  width: 100%;
+  max-width: 960px;
+}
+
+.perfil-conteudo .completar-perfil {
+  max-width: none;
+}
+
 .perfil-card-container {
   width: 100%;
   max-width: 960px;
