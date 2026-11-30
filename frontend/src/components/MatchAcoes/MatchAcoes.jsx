@@ -1,70 +1,77 @@
 ﻿import adesivoCoracao from '../../assets/adesivo-coracao.svg';
 import adesivoX from '../../assets/adesivo-x.svg';
-import adesivoBalao from '../../assets/adesivo-balao.svg';
 import './MatchAcoes.css';
 
 /**
- * Barra de acoes do match: voltar, pass (X), like (coracao), conversar (balao).
+ * Barra de ações do Match, sempre com o nome embaixo de cada botão:
+ * Pular | Dar match (ação principal, no centro) | Favoritar.
+ * O Desfazer fica fora do grupo, à esquerda, para o Dar match continuar exatamente no meio.
  */
 export default function MatchAcoes({
   onVoltar,
   onPass,
-  onLike,
-  onConversar,
+  onFavoritar,
+  onMatch,
   podevoltar,
+  desabilitado = false,
 }) {
   return (
-    <div className="match-acoes" role="group" aria-label="Acoes de match">
-      {/* botao voltar */}
+    <div className="match-acoes" role="group" aria-label="O que você quer fazer com este perfil?">
       <button
         type="button"
         id="btn-match-voltar"
-        className="match-acao-btn match-acao-btn--voltar"
+        className="match-acao match-acao--voltar"
         onClick={onVoltar}
-        disabled={!podevoltar}
-        aria-label="Desfazer ultima acao"
-        title="Voltar"
+        disabled={!podevoltar || desabilitado}
+        title="Voltar para o perfil que você pulou"
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polyline points="1 4 1 10 7 10" />
-          <path d="M3.51 15a9 9 0 1 0 .49-3.5" />
-        </svg>
+        <span className="match-acao-circulo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="1 4 1 10 7 10" />
+            <path d="M3.51 15a9 9 0 1 0 .49-3.5" />
+          </svg>
+        </span>
+        <span className="match-acao-rotulo">Desfazer</span>
       </button>
 
-      {/* botao pass (X) */}
       <button
         type="button"
         id="btn-match-pass"
-        className="match-acao-btn match-acao-btn--pass"
+        className="match-acao match-acao--pass"
         onClick={onPass}
-        aria-label="Passar - nao tenho interesse"
-        title="Passar"
+        disabled={desabilitado}
+        title="Pular: não tenho interesse agora (atalho: seta ←)"
       >
-        <img src={adesivoX} alt="" aria-hidden="true" className="match-acao-adesivo" />
+        <span className="match-acao-circulo" aria-hidden="true">
+          <img src={adesivoX} alt="" className="match-acao-adesivo" />
+        </span>
+        <span className="match-acao-rotulo">Pular</span>
       </button>
 
-      {/* botao like (coracao) */}
+      <button
+        type="button"
+        id="btn-match-dar-match"
+        className="match-acao match-acao--match"
+        onClick={onMatch}
+        disabled={desabilitado}
+        title="Dar match: mostrar que você quer trocar com essa pessoa (atalho: seta →)"
+      >
+        <span className="match-acao-circulo" aria-hidden="true">👍</span>
+        <span className="match-acao-rotulo">Dar match</span>
+      </button>
+
       <button
         type="button"
         id="btn-match-like"
-        className="match-acao-btn match-acao-btn--like"
-        onClick={onLike}
-        aria-label="Curtir - tenho interesse"
-        title="Curtir"
+        className="match-acao match-acao--favoritar"
+        onClick={onFavoritar}
+        disabled={desabilitado}
+        title="Favoritar: salvar este serviço para ver depois"
       >
-        <img src={adesivoCoracao} alt="" aria-hidden="true" className="match-acao-adesivo" />
-      </button>
-
-      {/* botao conversar */}
-      <button
-        type="button"
-        id="btn-match-conversar"
-        className="match-acao-btn match-acao-btn--conversar"
-        onClick={onConversar}
-        aria-label="Iniciar conversa"
-        title="Conversar"
-      >
-        <img src={adesivoBalao} alt="" aria-hidden="true" className="match-acao-adesivo" />
+        <span className="match-acao-circulo" aria-hidden="true">
+          <img src={adesivoCoracao} alt="" className="match-acao-adesivo" />
+        </span>
+        <span className="match-acao-rotulo">Favoritar</span>
       </button>
     </div>
   );

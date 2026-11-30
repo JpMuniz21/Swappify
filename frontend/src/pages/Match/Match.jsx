@@ -10,9 +10,6 @@ import { logout } from '../../services/authService';
 import { listarCatalogoServicos, listarFavoritos, favoritarServico } from '../../services/matchService';
 import './Match.css';
 
-// Acima desse número de cards, o contador vira texto ("3 de 40") em vez de bolinhas.
-const MAX_BOLINHAS = 10;
-
 // Converte um serviço do catálogo (ServicoResource) para o formato do MatchCard.
 function paraPerfil(servico) {
   const local = servico.usuario?.localizacao;
@@ -143,6 +140,20 @@ export default function Match() {
     navigate('/chat');
   }
 
+  // Atalhos: ← pula, → dá match (só quando nenhuma janela está aberta e não está digitando)
+  useEffect(() => {
+    function aoTeclar(e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const alvo = e.target;
+      if (alvo instanceof HTMLElement && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      if (!perfilAtual || curtindo || matchAtual || favoritoAdicionado || animacao) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); handlePass(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); handleLike('match'); }
+    }
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  });
+
   async function sair() {
     try {
       await logout();
@@ -188,41 +199,28 @@ export default function Match() {
   } else {
     conteudoCentral = (
       <>
-        {/* contador de perfis */}
-        {perfis.length <= MAX_BOLINHAS ? (
-          <div className="match-contador" aria-live="polite" aria-label={`Perfil ${indiceAtual + 1} de ${perfis.length}`}>
-            {perfis.map((perfil, i) => (
-              <span
-                key={perfil.id}
-                className={`match-contador-dot ${i === indiceAtual ? 'match-contador-dot--ativo' : i < indiceAtual ? 'match-contador-dot--visto' : ''}`}
-                aria-hidden="true"
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="match-contador-texto" aria-live="polite">
-            {indiceAtual + 1} de {perfis.length}
-          </p>
-        )}
-
         {/* card do perfil */}
         <MatchCard perfil={perfilAtual} animacao={animacao} />
 
         {aviso && <p className="match-aviso" role="alert">{aviso}</p>}
 
-        {/* acoes */}
-        <MatchAcoes
-          onVoltar={handleVoltar}
-          onPass={handlePass}
-          onLike={() => handleLike('favorito')}
-          onConversar={() => navigate('/chat')}
-          podevoltar={podevoltar}
-        />
+        {/* ações, sempre com nome embaixo de cada botão */}
+        <div className="match-acoes-barra">
+          <MatchAcoes
+            onVoltar={handleVoltar}
+            onPass={handlePass}
+            onFavoritar={() => handleLike('favorito')}
+            onMatch={() => handleLike('match')}
+            podevoltar={podevoltar}
+            desabilitado={curtindo || Boolean(animacao)}
+          />
+          <p className="match-atalhos" aria-hidden="true">
+            Atalhos: <kbd>←</kbd> pular · <kbd>→</kbd> dar match
+          </p>
+        </div>
       </>
     );
   }
-
-  const acoesBloqueadas = carregando || Boolean(erroCarregar) || semMaisPerfis || curtindo || Boolean(favoritoAdicionado);
 
   return (
     <div className="match-pagina">
@@ -231,42 +229,26 @@ export default function Match() {
 
       <main className="match-main" id="main-content">
         <div className="match-container">
+          {/* explica a tela antes de qualquer coisa */}
+          <header className="match-intro">
+            <div>
+              <h1 className="match-intro-titulo">Encontre sua próxima troca</h1>
+              <p className="match-intro-texto">
+                Veja o que cada pessoa oferece. Gostou? <strong>Dê match 👍</strong>.
+                Se ela também der match em um serviço seu, o <strong>chat é liberado</strong> para vocês combinarem a troca.
+              </p>
+            </div>
+            {!carregando && !erroCarregar && !semMaisPerfis && (
+              <p className="match-contador-texto" aria-live="polite">
+                Perfil <strong>{indiceAtual + 1}</strong> de {perfis.length}
+              </p>
+            )}
+          </header>
 
-          {/* seta de navegacao esquerda */}
-          <button
-            type="button"
-            id="btn-match-nav-anterior"
-            className="match-nav-btn match-nav-btn--esquerda"
-            onClick={handlePass}
-            disabled={acoesBloqueadas}
-            aria-label="Passar perfil"
-            title="Passar"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-
-          {/* area central: card + acoes */}
+          {/* área central: card + ações */}
           <div className="match-central">
             {conteudoCentral}
           </div>
-
-          {/* seta de navegacao direita */}
-          <button
-            type="button"
-            id="btn-match-nav-proximo"
-            className="match-nav-btn match-nav-btn--direita match-nav-btn--match"
-            onClick={() => handleLike('match')}
-            disabled={acoesBloqueadas}
-            aria-label="Dar match"
-            title="Dar match"
-          >
-            <span className="match-nav-btn-texto">Match <span aria-hidden="true">👍</span></span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
         </div>
       </main>
 

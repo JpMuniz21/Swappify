@@ -15,14 +15,14 @@
   padding: 32px 16px 48px;
 }
 
-/* layout principal: seta | central | seta */
+/* layout principal: explicação em cima, card e ações embaixo */
 .match-container {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 22px;
   width: 100%;
-  max-width: 860px;
+  max-width: 680px;
 }
 
 /* area central: contador + card + acoes */
@@ -31,60 +31,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   min-width: 0;
-}
-
-/* setas de navegacao laterais */
-.match-nav-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: #ffffff;
-  color: var(--roxo-escuro);
-  box-shadow: 0 4px 14px rgba(63, 38, 80, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
-  flex-shrink: 0;
-}
-
-.match-nav-btn:hover:not(:disabled) {
-  transform: scale(1.08);
-  box-shadow: 0 6px 20px rgba(63, 38, 80, 0.18);
-}
-
-.match-nav-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-/* contador de pontos (progresso) */
-.match-contador {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.match-contador-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d5cedf;
-  transition: background 0.2s, transform 0.2s;
-  display: inline-block;
-}
-
-.match-contador-dot--ativo {
-  background: var(--roxo-escuro);
-  transform: scale(1.3);
-}
-
-.match-contador-dot--visto {
-  background: #c0b5d0;
 }
 
 /* estado sem mais perfis */
@@ -148,24 +96,99 @@
     gap: 12px;
   }
 
-  .match-nav-btn {
-    width: 36px;
-    height: 36px;
-  }
-
   .match-main {
     padding: 20px 12px 40px;
     align-items: flex-start;
   }
 }
 
-/* contador em texto quando ha muitos perfis */
-.match-contador-texto {
-  margin: 0 0 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
+/* cabeçalho: o que é a tela + contador */
+.match-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.match-intro-titulo {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
   color: var(--roxo-escuro);
+}
+
+.match-intro-texto {
+  margin: 0;
+  max-width: 520px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #5c5567;
+}
+
+.match-intro-texto strong { color: var(--roxo-escuro); }
+
+.match-contador-texto {
+  margin: 0;
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  font-size: 0.85rem;
+  color: #5c5567;
+  box-shadow: 0 2px 8px rgba(63, 38, 80, 0.08);
+}
+
+.match-contador-texto strong { color: var(--roxo-escuro); }
+
+/* ações + dica de atalhos */
+.match-acoes-barra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.match-atalhos {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #8a8392;
+}
+
+.match-atalhos kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid #d5cedf;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
   text-align: center;
+  color: var(--roxo-escuro);
+}
+
+@media (max-width: 640px) {
+  .match-intro { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .match-intro-titulo { font-size: 1.25rem; }
+  .match-intro-texto { font-size: 0.86rem; }
+}
+
+/* celular (barra de navegação embaixo, 60px): ações fixas logo acima dela */
+@media (max-width: 768px) {
+  .match-atalhos { display: none; }
+  .match-main { padding-bottom: 130px; }
+  .match-acoes-barra {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 60px;
+    z-index: 30;
+    padding: 10px 12px 8px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 -4px 16px rgba(63, 38, 80, 0.08);
+  }
 }
 
 /* aviso de erro ao curtir */
@@ -188,36 +211,4 @@
 
 .match-favorito-texto ~ .modal-footer .match-esgotado-btn {
   padding: 8px 22px;
-}
-
-/* seta direita com título "Match 👍" */
-.match-nav-btn--match {
-  width: auto;
-  padding: 0 14px 0 18px;
-  gap: 6px;
-  border-radius: 9999px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  /* no celular empilha o texto para não apertar o card */
-  .match-nav-btn--match {
-    width: 52px;
-    height: auto;
-    padding: 8px 4px;
-    flex-direction: column;
-    gap: 2px;
-    border-radius: 16px;
-    font-size: 0.72rem;
-  }
-
-  .match-nav-btn-texto {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1.2;
-  }
 }
