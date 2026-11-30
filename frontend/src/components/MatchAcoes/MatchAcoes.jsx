@@ -4,7 +4,8 @@ import './MatchAcoes.css';
 
 /**
  * Barra de ações do Match, sempre com o nome embaixo de cada botão:
- * Desfazer | Pular | Favoritar | Dar match (ação principal).
+ * Pular | Dar match (ação principal, no centro) | Favoritar.
+ * O Desfazer fica fora do grupo, à esquerda, para o Dar match continuar exatamente no meio.
  */
 export default function MatchAcoes({
   onVoltar,
@@ -49,6 +50,18 @@ export default function MatchAcoes({
 
       <button
         type="button"
+        id="btn-match-dar-match"
+        className="match-acao match-acao--match"
+        onClick={onMatch}
+        disabled={desabilitado}
+        title="Dar match: mostrar que você quer trocar com essa pessoa (atalho: seta →)"
+      >
+        <span className="match-acao-circulo" aria-hidden="true">👍</span>
+        <span className="match-acao-rotulo">Dar match</span>
+      </button>
+
+      <button
+        type="button"
         id="btn-match-like"
         className="match-acao match-acao--favoritar"
         onClick={onFavoritar}
@@ -59,18 +72,6 @@ export default function MatchAcoes({
           <img src={adesivoCoracao} alt="" className="match-acao-adesivo" />
         </span>
         <span className="match-acao-rotulo">Favoritar</span>
-      </button>
-
-      <button
-        type="button"
-        id="btn-match-dar-match"
-        className="match-acao match-acao--match"
-        onClick={onMatch}
-        disabled={desabilitado}
-        title="Dar match: mostrar que você quer trocar com essa pessoa (atalho: seta →)"
-      >
-        <span className="match-acao-circulo" aria-hidden="true">👍</span>
-        <span className="match-acao-rotulo">Dar match</span>
       </button>
     </div>
   );

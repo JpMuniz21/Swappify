@@ -1,11 +1,19 @@
 ﻿/* Barra de ações do match: botão redondo + nome embaixo */
 
 .match-acoes {
+  position: relative; /* o Desfazer se posiciona em relação ao grupo */
   display: flex;
   align-items: flex-start;
   justify-content: center;
   gap: 22px;
   padding: 4px 0;
+}
+
+/* fora do fluxo: assim o grupo Pular | Dar match | Favoritar fica centralizado */
+.match-acao--voltar {
+  position: absolute;
+  right: calc(100% + 22px);
+  top: 4px;
 }
 
 .match-acao {
@@ -82,6 +90,7 @@
 
 @media (max-width: 400px) {
   .match-acoes { gap: 14px; }
+  .match-acao--voltar { right: calc(100% + 14px); }
   .match-acao--pass .match-acao-circulo,
   .match-acao--favoritar .match-acao-circulo { width: 52px; height: 52px; }
   .match-acao--match .match-acao-circulo { width: 58px; height: 58px; font-size: 25px; }
